@@ -11,6 +11,8 @@ fs.mkdirSync(out, { recursive: true });
 let banks = [];
 let files = [];
 let generatedRequest;
+let practiceEnabled = false, failGrade = false, failFeedback = false;
+const practice = {round_id: 'a'.repeat(32), answers: []};
 let pauseGeneration=false, failGeneration=false, releaseGeneration, generationStarted;
 const reply = 'Q1 [fill_blank]\n水在标准大气压下的冰点是 ____ 摄氏度。\n\nQ2 [multiple_choice]\n哪个温度对应冰点？\nA. 0°C\nB. 10°C\nC. 30°C\nD. 100°C';
 const template = fs.readFileSync(path.join(site, 'templates', 'index.html'), 'utf8')
@@ -35,6 +37,16 @@ const server = http.createServer(async (req, res) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   const send = obj => res.end(JSON.stringify(obj));
   if (url.pathname === '/api/question_sets') return send({ ok: true, banks, limit: 10 });
+  if (url.pathname.startsWith('/api/practice/banks/')) return send({ok:true,practice:practiceEnabled ? practice : null});
+  if (url.pathname === `/api/practice/rounds/${practice.round_id}/answers`) {
+    if (failGrade) {res.statusCode=502;return send({ok:false,msg:'模拟批改失败，请重试。'});}
+    const grade = {verdict:data.index===0?'partial':'correct',score:data.index===0?65:100,
+      explanation:'补充推导过程。',reference_answer:'0 摄氏度'};
+    const result = `Result: ${data.index===0?'Partially correct':'Correct'}\nScore: ${grade.score}/100\nBrief explanation: ${grade.explanation}\nReference answer: ${grade.reference_answer}`;
+    practice.answers=practice.answers.filter(a=>a.index!==data.index);
+    practice.answers.push({index:data.index,answer:data.answer,grade,feedback:result,status:'graded',updated_at:Date.now()/1000});
+    return send({ok:true,grade,result,practice});
+  }
   if (url.pathname === '/api/kb_status') return send({ ok: true, ready: files.length > 0, files, total_files: files.length });
   if (url.pathname === '/api/past_exam/list') return send({ ok: true, questions: [{ id: 1, source_file: '示例试卷.pdf', question_type: 'short_answer', question: 'Explain a concept.' }] });
   if (url.pathname === '/api/upload') { files = ['课程资料.txt']; return send({ ok: true, saved: files, total_files: 1 }); }
@@ -53,11 +65,14 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname.endsWith('/progress')) {
     const bank = banks.find(b => b.id === url.pathname.split('/')[3]);
     if (!bank || data.version !== bank.version) { res.statusCode = 409; return send({ ok: false, msg: 'Version conflict' }); }
-    bank.progress = data.progress; bank.version++; return send({ ok: true, version: bank.version });
+    bank.progress = {...data.progress,_server_saved_at:Date.now()/1000}; bank.version++; return send({ ok: true, version: bank.version });
   }
   if (url.pathname === '/api/grade') return send({ ok: true, result: 'Result: Correct\nReference answer: 0°C\nBrief explanation: Water freezes at zero Celsius.' });
   if (url.pathname === '/api/scenario_question') return send({ ok: true, scenario_question: 'Q1 [short_answer]\n请说明冰点在实际生活中的应用。' });
-  if (url.pathname === '/api/exam_feedback') return send({ ok: true, round_id: 1, feedback: '本轮练习已完成。' });
+  if (url.pathname === '/api/exam_feedback') {
+    if(failFeedback){res.statusCode=502;return send({ok:false,msg:'模拟反馈失败'});}
+    return send({ ok: true, round_id: 1, feedback: '本轮练习已完成。' });
+  }
   return send({ ok: true });
 });
 
@@ -69,6 +84,13 @@ const server = http.createServer(async (req, res) => {
   catch (_) { browser = await chromium.launch({ headless: true, channel: 'msedge' }); }
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   const errors = [];
+  const settleLibrary = async () => {
+    await page.evaluate(async () => {
+      window.scrollTo({top:0,behavior:'instant'});
+      await Promise.all(document.querySelector('#bank-library-view').getAnimations({subtree:true})
+        .map(a=>a.finished.catch(()=>{})));
+    });
+  };
   page.on('pageerror', err => errors.push(err.message));
   try {
     await page.goto(base);
@@ -82,6 +104,7 @@ const server = http.createServer(async (req, res) => {
     assert.equal(await page.locator('.bank-sidebar-bottom > p').textContent(), 'MetaThink AI & STEAM Lab@XJTLU');
     assert.equal(await page.locator('.auth-footer-credit').textContent(), 'MetaThink AI & STEAM Lab@XJTLU');
     assert.ok(await page.locator('.bank-profile-link').evaluate(el=>el.getBoundingClientRect().top > innerHeight * .7));
+    await settleLibrary();
     await page.screenshot({ path: path.join(out, 'library-desktop.png'), fullPage: true });
     await page.locator('#create-bank-btn').click();
     assert.equal(await page.locator('#create-bank-dialog').isVisible(), true);
@@ -122,6 +145,8 @@ const server = http.createServer(async (req, res) => {
     await page.locator('#creator-details > summary').click();
     await page.locator('#past-exam-style-toggle').check();
     await page.locator('#past-exam-template-source').selectOption('示例试卷.pdf');
+    assert.equal(await page.locator('.exam-db-meta-line span').first().innerText(),'简答题');
+    assert.equal(await page.locator('.exam-db-delete-btn').first().innerText(),'删除');
     await page.screenshot({ path: path.join(out, 'creator-settings-desktop.png'), fullPage: true });
     await page.locator('#creator-details > summary').click();
     await page.screenshot({ path: path.join(out, 'creator-desktop.png'), fullPage: true });
@@ -161,18 +186,41 @@ const server = http.createServer(async (req, res) => {
     assert.equal(await page.locator('#create-bank-dialog').isVisible(), false);
     assert.equal(await page.locator('#creator-generation-overlay').getAttribute('hidden'),'');
     assert.equal(await page.locator('#creator-dialog-scroll').evaluate(el=>el.inert),false);
+    await settleLibrary();
     await page.screenshot({ path: path.join(out, 'library-saved-desktop.png'), fullPage: true });
     await page.locator('.bank-open-btn').click();
-    await page.locator('.feedback-tools > summary').click();
+    await page.locator('.feedback-action-buttons').waitFor();
+    await page.locator('.practice-numbers button').last().click();
+    await page.locator('.question-choice-btn').first().waitFor();
+    await page.locator('.practice-numbers button').first().click();
+    assert.equal(await page.locator('.question-card-body').innerText().then(s=>s.includes('[fill_blank]')),false);
+    const toolSizes = () => page.locator('.feedback-action-buttons button').evaluateAll(buttons =>
+      buttons.map(b => [b.offsetLeft, b.offsetWidth, b.offsetHeight]));
+    const ungradedSizes = await toolSizes();
+    await page.screenshot({path:path.join(out,'workspace-ungraded.png'),fullPage:true});
+    await page.locator('#theme-toggle-btn').click();
+    await page.waitForFunction(()=>document.querySelector('#scenario-entry-btn').getAnimations().length===0);
+    await page.screenshot({path:path.join(out,'workspace-dark.png'),fullPage:true});
+    await page.locator('#theme-toggle-btn').click();
+    assert.ok(await page.evaluate(()=>{
+      const sheet=document.querySelector('.left-panel').getBoundingClientRect();
+      const prev=document.querySelector('#exam-prev-btn').getBoundingClientRect();
+      const next=document.querySelector('#exam-next-btn').getBoundingClientRect();
+      if(!(prev.right<=sheet.left && next.left>=sheet.right && prev.left>=0 && next.right<=innerWidth)) throw new Error(JSON.stringify({sheet:sheet.toJSON(),prev:prev.toJSON(),next:next.toJSON(),viewport:innerWidth}));
+      return prev.right<=sheet.left && next.left>=sheet.right && prev.left>=0 && next.right<=innerWidth;
+    }),'Desktop navigation stays outside the answer sheet');
+    assert.equal(await page.locator('.feedback-tools > summary').count(),0);
+    assert.equal(await page.locator('.feedback-action-buttons').isVisible(),true);
     assert.equal(await page.locator('.feedback-response-group').count(), 0);
     assert.equal(await page.locator('.feedback-learning-group .explain-btn').isDisabled(),true);
     assert.equal(await page.locator('.feedback-learning-group button:disabled').count(), 2);
     assert.equal(await page.locator('.feedback-action-hint').isVisible(), true);
-    await page.locator('.feedback-tools > summary').click();
     await page.locator('.answer-input').fill('0');
     await page.waitForFunction(() => document.querySelector('#bank-save-status').textContent === '已保存');
     await page.locator('.submit-btn').click();
-    await page.locator('.grade-result').getByText('Result: Correct').waitFor();
+    await page.locator('.grade-result').getByText('批改结果：正确').waitFor();
+    assert.equal(await page.locator('#logout-btn').innerText(),'退出登录');
+    assert.equal(await page.locator('.feedback-reference').innerText(),'参考答案：0°C');
     assert.equal(await page.locator('.feedback-learning-group .explain-btn').isDisabled(),false);
     assert.equal(await page.locator('.feedback-action-hint').isVisible(), false);
     await page.locator('#exam-next-btn').click();
@@ -180,10 +228,11 @@ const server = http.createServer(async (req, res) => {
     await page.locator('#back-to-bank-btn').click();
     await page.reload();
     await page.locator('.bank-open-btn').click();
+    await page.locator('.question-choice-btn.selected').waitFor();
     assert.equal(await page.locator('.question-choice-btn.selected').count(), 1);
     await page.locator('#exam-prev-btn').click();
     assert.equal(await page.locator('.answer-input').inputValue(), '0');
-    for (const selector of ['.feedback-tools > summary', '.practice-score-details > summary']) {
+    for (const selector of ['.practice-score-details > summary']) {
       const summary = page.locator(selector);
       const initial = await summary.evaluate(el => {
         const style = getComputedStyle(el);
@@ -201,23 +250,59 @@ const server = http.createServer(async (req, res) => {
       assert.equal(await summary.evaluate(el => el.parentElement.open), false);
     }
     await page.mouse.move(0, 0);
-    await page.locator('.feedback-tools > summary').click();
     await page.waitForFunction(() => Array.from(document.querySelectorAll('.feedback-action-buttons button')).every(el => el.getAnimations().every(animation => animation.playState === 'finished')));
     const actionStyles = await page.locator('.feedback-action-buttons button').evaluateAll(buttons => buttons.map(el => ({ height: el.getBoundingClientRect().height, background: getComputedStyle(el).backgroundColor })));
-    assert.ok(actionStyles.every(s => s.height === 40));
+    assert.ok(actionStyles.every(s => s.height >= 34 && s.height <= 40));
+    assert.ok(ungradedSizes.every(([,width]) => width >= 80 && width <= 135));
+    assert.deepEqual(await toolSizes(),ungradedSizes);
     assert.equal(actionStyles.length,3);
     assert.equal(actionStyles[2].background, 'rgb(237, 243, 255)');
+    await page.locator('.feedback-tools').screenshot({path:path.join(out,'compact-tools.png')});
+    let releaseExplain;
+    const holdExplain = new Promise(resolve => { releaseExplain=resolve; });
+    await page.route('**/api/explain_detailed',async route=>{
+      await holdExplain;
+      await route.fulfill({json:{ok:true,explanation:'冰点为零摄氏度。'}});
+    },{times:1});
+    await page.locator('.feedback-tools .explain-btn').click();
+    await page.locator('.feedback-tools .explain-btn[aria-busy=true]').waitFor();
+    assert.deepEqual(await toolSizes(),ungradedSizes);
+    releaseExplain();
+    await page.locator('#explain-modal-content').getByText('冰点为零摄氏度。').waitFor();
+    await page.locator('#explain-close-btn').click();
+    assert.deepEqual(await toolSizes(),ungradedSizes);
     await page.locator('.feedback-tools .ask-ai-btn').click();
     assert.equal(await page.locator('#question-qa-panel').isVisible(), true);
+    assert.deepEqual(await toolSizes(),ungradedSizes);
+    let releaseSimilar;
+    const holdSimilar = new Promise(resolve => { releaseSimilar=resolve; });
+    await page.route('**/api/scenario_question',async route=>{await holdSimilar;await route.continue();},{times:1});
     await page.locator('#scenario-entry-btn').click();
+    await page.locator('#scenario-entry-btn[aria-busy=true]').waitFor();
+    assert.deepEqual(await toolSizes(),ungradedSizes);
+    releaseSimilar();
     await page.locator('#scenario-modal').waitFor({state:'visible'});
     assert.equal(await page.locator('#scenario-modal').isVisible(), true);
+    assert.doesNotMatch(await page.locator('#scenario-modal-question').innerText(),/short_answer/);
+    await page.locator('#scenario-modal-answer').fill('0');
+    await page.locator('#scenario-submit-btn').click();
+    await page.locator('#scenario-modal-result').getByText('批改结果：正确').waitFor();
     await page.locator('#scenario-close-btn').click();
-    if (!(await page.locator('.learning-tools-row').isVisible())) await page.locator('.feedback-tools > summary').click();
+    await page.locator('#scenario-entry-btn').click();
+    await page.locator('#scenario-modal-result').getByText('参考答案：0°C').waitFor();
+    await page.locator('#scenario-close-btn').click();
+    assert.deepEqual(await toolSizes(),ungradedSizes);
+    assert.equal(await page.locator('#question-qa-panel').isVisible(), true);
+    await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
     await page.waitForFunction(() => Array.from(document.querySelectorAll('.feedback-action-buttons button')).every(el => el.getAnimations().every(animation => animation.playState === 'finished')));
     await page.screenshot({ path: path.join(out, 'feedback-actions-desktop.png'), fullPage: true });
     await page.setViewportSize({ width: 390, height: 844 });
     assert.equal(await page.locator('.feedback-tools .understand-btn, .feedback-tools .dont-understand-btn').count(),0);
+    assert.ok(await page.evaluate(()=>{
+      const prev=document.querySelector('#exam-prev-btn').getBoundingClientRect(),next=document.querySelector('#exam-next-btn').getBoundingClientRect();
+      return Math.abs(prev.top-next.top)<1 && prev.right<=next.left;
+    }),'Mobile navigation occupies one row');
+    await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
     await page.screenshot({ path: path.join(out, 'feedback-actions-mobile.png'), fullPage: true });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await page.locator('#exam-next-btn').click();
@@ -270,6 +355,46 @@ const server = http.createServer(async (req, res) => {
     await page.setViewportSize({width:900,height:900});
     assert.ok(await page.locator('.bank-sidebar-bottom > p').evaluate(e=>e.scrollWidth<=e.clientWidth),'Credit fits the tablet sidebar without wrapping');
     await page.setViewportSize({width:1440,height:1000});
+    const sampleTitles = ['高等数学 · 微积分','英语阅读与写作','线性代数基础','现代物理学','生物学 · 细胞结构','数据结构与算法','线性代数基础','根据所选资料生成 5 道基础概念填空题，难度偏低。'];
+    banks = sampleTitles.map((title,i)=>({...original,id:'sample-'+i,title,
+      questions:Array(10).fill(original.questions[0]),progress:{answeredFlags:Array([4,10,0,7,2,0,10,0][i]).fill(true)},version:0}));
+    await page.reload();
+    await page.waitForFunction(()=>document.querySelectorAll('.bank-open-btn').length===8);
+    await page.mouse.move(0,0);
+    await settleLibrary();
+    const transparentBooks=()=>page.locator('.bank-tile,.bank-open-btn').evaluateAll(els=>els.every(el=>{
+      const css=getComputedStyle(el);
+      return css.backgroundColor==='rgba(0, 0, 0, 0)' && css.boxShadow==='none' && css.borderTopWidth==='0px';
+    }));
+    assert.ok(await transparentBooks());
+    assert.equal(await page.locator('.bank-book-cover:visible').evaluateAll(els=>new Set(els.map(e=>e.dataset.design)).size),8);
+    assert.ok(await page.locator('.bank-grid use').evaluateAll(els=>els.every(el=>el.getBBox().height>80)));
+    await page.screenshot({path:path.join(out,'bookshelf.png'),fullPage:true});
+    await page.locator('.bank-open-btn').first().hover();
+    await settleLibrary();
+    assert.ok(await transparentBooks());
+    assert.equal(await page.locator('.bank-delete-btn').first().evaluate(el=>getComputedStyle(el).opacity),'1');
+    await page.locator('[data-filter="active"]').click();
+    assert.equal(await page.locator('.bank-open-btn:visible').count(),3);
+    await page.locator('[data-filter="done"]').click();
+    assert.equal(await page.locator('.bank-open-btn:visible').count(),2);
+    await page.locator('#bank-search').fill('线性代数');
+    assert.equal(await page.locator('.bank-open-btn:visible').count(),1);
+    await page.locator('#bank-search').fill('not found');
+    await page.locator('#bank-no-matches button').click();
+    assert.equal(await page.locator('.bank-open-btn:visible').count(),8);
+    await page.locator('#theme-toggle-btn').click();
+    await settleLibrary();
+    assert.ok(await transparentBooks());
+    await page.screenshot({path:path.join(out,'bookshelf-dark.png'),fullPage:true});
+    await page.locator('#theme-toggle-btn').click();
+    for (const width of [320,390,768,1920]) {
+      await page.setViewportSize({width,height:844});
+      await settleLibrary();
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Library width '+width);
+      if(width===390) await page.screenshot({path:path.join(out,'bookshelf-mobile.png'),fullPage:true});
+    }
+    await page.setViewportSize({width:1440,height:1000});
     banks = Array.from({ length: 9 }, (_, i) => ({ ...original, id: `capacity-${i}`, title: `练习 ${i + 1}`, progress: {}, version: 0 }));
     await page.reload();
     await page.waitForFunction(() => document.querySelector('#bank-capacity').textContent.includes('9 / 10'));
@@ -287,7 +412,87 @@ const server = http.createServer(async (req, res) => {
     assert.equal(await page.locator('#bank-capacity').textContent(), '10 / 10 sets saved');
     assert.equal((await page.locator('#bank-capacity-warning').textContent()).includes('Library full'), true);
     await page.locator('#lang-toggle-btn').click();
+    await settleLibrary();
     await page.screenshot({ path: path.join(out, 'library-full-desktop.png'), fullPage: true });
+    // New practice contracts: typed marks, retryable failures and server restoration.
+    practiceEnabled=true; banks=[{...original,id:'verified',progress:{},version:0}];
+    await page.reload(); await page.locator('.bank-open-btn').click();
+    await page.locator('.answer-input').fill('0'); failGrade=true;
+    await page.locator('.submit-btn').click();
+    await page.locator('.grade-result').getByText(/模拟批改失败/).waitFor();
+    assert.equal(await page.evaluate(()=>answeredFlags[0]),false);
+    failGrade=false; await page.locator('.submit-btn').click();
+    await page.locator('.grade-result').getByText('得分：65/100').waitFor();
+    assert.equal(await page.locator('.feedback-result').innerText(),'批改结果：部分正确');
+    await page.locator('#lang-toggle-btn').click();
+    await page.locator('.grade-result').getByText('Result: Partially correct').waitFor();
+    assert.equal(await page.locator('.feedback-score').innerText(),'Score: 65/100');
+    await page.locator('#lang-toggle-btn').click();
+    assert.equal(await page.locator('.feedback-explanation').innerText(),'简要解析：补充推导过程。');
+    assert.deepEqual(await page.evaluate(()=>Object.keys(I18N.en).filter(key=>!I18N.zh[key])),[]);
+    assert.equal(await page.evaluate(()=>questionGrades[0].score),65);
+    // A newer unsubmitted draft must remain a draft after refresh.
+    await page.locator('.answer-input').fill('新草稿');
+    assert.equal(await page.evaluate(()=>answeredFlags[0]),false);
+    await page.waitForFunction(()=>document.querySelector('#bank-save-status').textContent==='已保存');
+    await page.reload(); await page.locator('.bank-open-btn').click();
+    await page.locator('.answer-input').waitFor();
+    assert.equal(await page.locator('.answer-input').inputValue(),'新草稿');
+    assert.equal(await page.evaluate(()=>answeredFlags[0]),false);
+    await page.locator('.answer-input').fill('0'); await page.locator('.submit-btn').click();
+    await page.locator('.grade-result').getByText('得分：65/100').waitFor();
+    // Restore from the server even if the browser progress snapshot is lost.
+    await page.locator('#back-to-bank-btn').click();
+    await page.waitForFunction(()=>document.querySelector('#bank-save-status').textContent==='已保存');
+    banks[0].progress={}; await page.reload(); await page.locator('.bank-open-btn').click();
+    await page.locator('.grade-result').getByText('得分：65/100').waitFor();
+    assert.equal(await page.locator('.answer-input').inputValue(),'0');
+    await page.locator('#exam-next-btn').click(); await page.locator('.question-choice-btn').first().click();
+    failFeedback=true; await page.locator('.submit-btn').click();
+    await page.getByRole('button',{name:'重试生成反馈',exact:true}).waitFor();
+    assert.equal(await page.evaluate(()=>computeRoundScoreFromEvaluations()),83);
+    assert.equal(await page.evaluate(()=>wrongQuestions.some(q=>q.verdict==='partial')),true);
+    failFeedback=false; await page.getByRole('button',{name:'重试生成反馈',exact:true}).click();
+    await page.locator('#exam-feedback').getByText('本轮练习已完成。',{exact:true}).waitFor();
+    assert.equal(await page.locator('.completion-review-btn').first().innerText(),'查看作答');
+    practiceEnabled=false;
+    banks=[{...original,id:'biology',title:'细胞的能量代谢',
+      questions:['Q1 [short_answer]\n细胞的主要能量货币是什么？',original.questions[1]],progress:{},version:0}];
+    await page.reload();await page.locator('.bank-open-btn').click();
+    await page.route('**/api/grade',route=>route.fulfill({json:{ok:true,
+      result:'Result: Incorrect\nScore: 0/100\nBrief explanation: 细胞的主要能量货币是 ATP，而非蛋白质。\nReference answer: B) ATP'}}),{times:1});
+    await page.locator('.answer-input').fill('蛋白质');
+    await page.locator('.submit-btn').click();
+    await page.locator('.grade-result').getByText('批改结果：错误').waitFor();
+    assert.deepEqual(await page.locator('.feedback-line').allTextContents(),
+      ['批改结果：错误','得分：0/100','简要解析：细胞的主要能量货币是 ATP，而非蛋白质。','参考答案：B) ATP']);
+    assert.equal(await page.evaluate(()=>gradeForQuestion(0).score),0);
+    await page.locator('.grade-result').screenshot({path:path.join(out,'grading-zh.png')});
+    banks=[{...original,id:'long-practice',title:'基础概念练习与常见问题复习'.repeat(3),
+      questions:Array.from({length:50},(_,i)=>'Q'+(i+1)+' [short_answer]\nExplain this topic.'),
+      progress:{},version:0}];
+    await page.setViewportSize({width:390,height:844});
+    await page.reload(); await page.locator('.bank-open-btn').click();
+    await page.locator('.practice-numbers button').last().click();
+    assert.equal(await page.locator('.practice-numbers [aria-current]').textContent(),'50');
+    assert.equal(await page.locator('#exam-next-btn').isDisabled(),true);
+    await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+    await page.screenshot({path:path.join(out,'workspace-mobile.png'),fullPage:true});
+    await page.locator('#lang-toggle-btn').click();
+    await page.waitForFunction(()=>document.documentElement.lang === 'en');
+    for (const width of [390,320,768]) {
+      await page.setViewportSize({width,height:844});
+      await page.locator('#exam-prev-btn').click();
+      await page.locator('#exam-next-btn').click();
+      const metrics=await page.evaluate(()=>{
+        const rect=document.querySelector('.practice-numbers [aria-current]').getBoundingClientRect();
+        return {left:rect.left,right:rect.right,scrollWidth:document.documentElement.scrollWidth,
+          tools:[...document.querySelectorAll('.feedback-action-buttons button')].map(b=>
+              [b.scrollWidth-b.clientWidth,b.scrollHeight-b.clientHeight])};
+      });
+      assert.ok(metrics.left>=0 && metrics.right<=width && metrics.scrollWidth<=width &&
+        metrics.tools.every(([x,y])=>x<=1 && y<=1),'Layout at '+width+'px '+JSON.stringify(metrics));
+    }
     assert.deepEqual(errors, []);
     console.log('PASS: create/upload/template/save/reload/answers/grading/navigation/mobile/capacity warnings/i18n; bouncing generation overlay, success/failure cleanup, modal/input locks, dark/mobile/reduced motion; no browser errors');
   } finally {releaseGeneration?.(); await browser.close(); server.close(); }

@@ -150,7 +150,7 @@ function renderDetail(data) {
     const verdict = ["correct","partial","wrong"].includes(answer.verdict) ? answer.verdict : "unknown";
     header.append(node("strong", "", (language === "zh" ? "第 " + (index + 1) + " 题" : "Question " + (index + 1))), node("span", "verdict-pill verdict-" + verdict, t(verdict)));
     const block = (label, content) => { const el = node("div", "round-answer-block"); el.append(node("span", "", label), document.createTextNode(content)); return el; };
-    card.append(header, node("div", "round-question", answer.question || ""), block(t("yourAnswer"), answer.student_answer || t("noAnswer")), block(t("feedback"), answer.evaluation || t("noFeedback")));
+    card.append(header, node("div", "round-question", window.mathUI.questionText(answer.question)), block(t("yourAnswer"), answer.student_answer || t("noAnswer")), block(t("feedback"), window.mathUI.feedbackText(answer.evaluation, language) || t("noFeedback")));
     $("round-answers").appendChild(card);
   });
   window.mathUI.render($("round-analysis"));

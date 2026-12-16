@@ -931,6 +931,7 @@ class RagAgent:
                     "course_context": combined_context,
                     "style_blueprint": template_blueprint,
                 },
+                structured=True,
             )
             # 出题日志（可选）
             self.log_question(f"[Question Generation] {query}", content)
@@ -946,11 +947,11 @@ class RagAgent:
                          question: str,
                          student_answer: str,
                          question_type: str = "short_answer",
-                         selected_docs=None) -> str:
+                         selected_docs=None) -> dict:
             """
             使用向量知识库 + 大模型对单道试题进行批改。
             要求：只要学生答案在语义上与标准答案接近，也视为正确或部分正确。
-            返回一段文本，首行给出评分结果，后面给出简短说明与参考答案。
+            返回经过严格校验的判定、分数、说明及参考答案；失败时不返回伪评分。
             """
             if selected_docs is None:
                 selected_docs = []
@@ -959,11 +960,7 @@ class RagAgent:
             student_answer = (student_answer or "").strip()
 
             if not question or not student_answer:
-                return (
-                    "Result: Incorrect\n"
-                    "Brief explanation: The question text or your answer is empty, so I cannot grade it.\n"
-                    "Reference answer: (Not available because there is no valid input.)"
-                )
+                raise ValueError("题干或答案为空，无法批改。")
 
             # 1️⃣ 用题干在向量库中检索相关片段，作为批改的上下文
             context = ""
@@ -997,66 +994,8 @@ class RagAgent:
             except Exception as e:
                 print("⚠️ [grade_answer] 检索上下文失败：", e)
 
-            type_hint_map = {
-                "fill_blank": "fill-in-the-blank question",
-                "multiple_choice": "single-choice question",
-                "short_answer": "short-answer question",
-            }
-            qt = type_hint_map.get((question_type or "").lower(), "exam question")
-
-            system_msg = (
-                "You are a strict but fair teaching assistant for a university course. "
-                "You grade exam questions and accept answers that are semantically "
-                "equivalent even if they use different wording. "
-                "Reply in the same language as the question or student answer."
-            )
-
-            user_prompt = f"""
-            You are grading ONE {qt}.
-
-            [Question]
-            {question}
-
-            [Student Answer]
-            {student_answer}
-
-            [Course Context]
-            {context}
-
-            Instructions:
-            - Decide whether the student's answer is **correct**, **partially correct**, or **incorrect**.
-            - Treat answers with similar meaning or synonyms as correct, even if the wording is different.
-            - If the answer covers most but not all key points, treat it as partially correct.
-            - If the answer is wrong, missing key ideas, or irrelevant, treat it as incorrect.
-            - In the explanation part, always use an encouraging and personalized tone:
-              - Start the explanation with "Nice try！" or “Good attempt!:” or “Nice effort!:”.
-              - First briefly affirm anything reasonable, related, or showing effort in the student's answer (even if the final result is wrong). If the answer is completely irrelevant or empty, still encourage politely.
-              - Then clearly tell the student where their answer is incorrect, incomplete, or off-topic.
-              - Finally, tell the student how they should answer in 1–2 sentences, giving concrete guidance (what key terms/steps must appear), and connect this guidance to their original answer when possible.
-
-            Write your reply in the same language as the question or student answer with the following structure:
-
-            Result: <Correct / Partially correct / Incorrect>
-            Brief explanation: <1-3 sentences, starting with an encouraging phrase and then explaining what is missing or wrong and how to improve.>
-            Reference answer: <a concise model answer>.
-            """.strip()
-
-            try:
-                resp = self.client.chat.completions.create(
-                    model="gpt-4o-mini",
-                    messages=[
-                        {"role": "system", "content": system_msg},
-                        {"role": "user", "content": user_prompt},
-                    ],
-                )
-                content = resp.choices[0].message.content.strip()
-                return content
-            except Exception as e:
-                return (
-                    "Result: Unknown\n"
-                    f"Brief explanation: An error occurred during grading: {e}\n"
-                    "Reference answer: (Not available due to an internal error.)"
-                )
+            from learning_contracts import request_grade
+            return request_grade(self.client, question, student_answer, context)
 
     def generate_scenario_question(
             self,

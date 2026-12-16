@@ -56,5 +56,38 @@
     return String(raw).match(/(?:\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$|\\\([\s\S]*?\\\)|\\begin\{([a-z*]+)\}[\s\S]*?\\end\{\1\}|[^\r\n])+/g) || [];
   }
 
-  window.mathUI = {render, setText, source, feedbackLines};
+  // Saved grades use a stable English wire format. Only localize field labels
+  // and exact verdicts for display, never the student's answer or LaTeX.
+  const fields = {
+    result: ['result', '批改结果'],
+    score: ['score', '得分'],
+    'brief explanation': ['explanation', '简要解析'],
+    'reference answer': ['reference', '参考答案'],
+  };
+  const verdicts = new Map([
+    ['correct', '正确'], ['incorrect', '错误'], ['wrong', '错误'],
+    ['partially correct', '部分正确'], ['partial', '部分正确'],
+  ]);
+  function feedbackRows(raw, language) {
+    return feedbackLines(raw).map(line => {
+      const match = /^\s*(Result|Score|Brief explanation|Reference answer)\s*[:：]\s*([\s\S]*)$/i.exec(line);
+      if (!match) return {kind:'', text:line};
+      const [kind, label] = fields[match[1].toLowerCase()];
+      if (language !== 'zh') return {kind, text:line};
+      let value = match[2];
+      if (kind === 'result') {
+        value = verdicts.get(value.trim().toLowerCase().replace(/[.。]$/, '')) || value;
+      }
+      return {kind, text:label + '：' + value};
+    });
+  }
+  function feedbackText(raw, language) {
+    if (!raw || language !== 'zh') return raw;
+    return feedbackRows(raw, language).map(row => row.text).join('\n');
+  }
+  function questionText(raw) {
+    return String(raw || '').replace(/^\s*Q\d+\s*\[(?:fill_blank|multiple_choice|short_answer)\]\s*[:：]?\s*/i, '');
+  }
+
+  window.mathUI = {render, setText, source, feedbackLines, feedbackRows, feedbackText, questionText};
 })();

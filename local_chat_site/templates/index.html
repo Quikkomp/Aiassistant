@@ -7,11 +7,13 @@
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='wizpractice-mark.svg') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/katex-0.19.0/katex.min.css') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='math-content.css') }}?v=math-20261020" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=cleanup-20261126" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='question-bank.css') }}?v=cleanup-20261126" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=workspace-20261215" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='question-bank.css') }}?v=library-20261215" />
   <link rel="stylesheet" href="{{ url_for('static', filename='auth.css') }}?v=wizpractice-20261020" />
   <link rel="stylesheet" href="{{ url_for('static', filename='exams.css') }}?v=cleanup-20261126" />
   <link rel="stylesheet" href="{{ url_for('static', filename='groups.css') }}?v=roles-20261016-interactive" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='workspace.css') }}?v=feedback-20261215" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='library.css') }}?v=library-20261215" />
 </head>
 <body class="{% if not auth.authenticated %}auth-open{% endif %}" data-account-role="{{ auth.role|default('teacher', true) if auth.authenticated else 'guest' }}">
   <section id="auth-screen" class="auth-screen {% if auth.authenticated %}hidden{% endif %}" aria-label="Account access">
@@ -233,35 +235,52 @@
               <p data-bank-i18n="librarySubtitle">把每一次灵感，变成可以反复练习的题目。</p>
               <p id="bank-capacity-warning" class="bank-capacity-warning" role="status" hidden></p>
             </div>
+            <button id="create-bank-btn" type="button" aria-haspopup="dialog">
+              <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 3v14M3 10h14"/></svg>
+              <span data-bank-i18n="create">创建题库</span>
+            </button>
           </div>
           <div id="bank-page-message" class="bank-message" role="status"></div>
-          <div id="bank-grid" class="bank-grid">
-            <button id="create-bank-btn" class="bank-tile create-bank-tile" type="button"><span class="bank-create-cover"><span>＋</span></span><strong data-bank-i18n="create">创建题库</strong><small data-bank-i18n="createCaption">从资料或想法开始</small></button>
+          <div class="library-controls" hidden>
+            <div class="library-filters" role="group">
+              <button type="button" data-filter="all" data-bank-i18n="allSets" aria-pressed="true">全部</button>
+              <button type="button" data-filter="active" data-bank-i18n="activeSets" aria-pressed="false">进行中</button>
+              <button type="button" data-filter="done" data-bank-i18n="finishedSets" aria-pressed="false">已完成</button>
+            </div>
+            <label class="library-search">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+              <input id="bank-search" type="search" autocomplete="off" maxlength="100" />
+            </label>
           </div>
-          <div id="bank-empty-note" class="bank-empty-note"><span aria-hidden="true">✦</span><p data-bank-i18n="emptyNote">你的题库从这里开始。创建一组题目，随时回来继续练习。</p></div>
+          <div id="bank-grid" class="bank-grid"></div>
+          <div id="bank-empty-note" hidden>
+            <button class="library-fan" type="button" aria-haspopup="dialog" aria-labelledby="empty-bank-title"></button>
+            <strong id="empty-bank-title" data-bank-i18n="emptyTitle">创建你的第一本题库</strong>
+            <p data-bank-i18n="emptyNote"></p>
+          </div>
+          <div id="bank-no-matches" hidden>
+            <p role="status" data-bank-i18n="noMatches"></p>
+            <button type="button" data-bank-i18n="clearFilters"></button>
+          </div>
         </section>
         <section id="bank-practice-view" class="bank-practice-view" hidden>
-          <div class="practice-toolbar"><button id="back-to-bank-btn" class="bank-back-btn" type="button" data-bank-i18n="back">← 返回题库</button><span id="bank-save-status" role="status"></span></div>
+          <div class="practice-toolbar">
+            <button id="back-to-bank-btn" class="bank-back-btn" type="button" data-bank-i18n="back">← 返回题库</button>
+            <span id="bank-save-status" role="status"></span>
+            <button id="export-pdf-btn" class="export-pdf-btn" type="button" disabled>Generate PDF</button>
+          </div>
           <div class="practice-heading"><h1 id="active-bank-title"></h1><span id="active-bank-meta"></span></div>
-          <section class="left-panel">
+          <section class="left-panel question-navigation-shell">
+            <nav class="question-side-navigation" aria-label="Question navigation">
+              <button id="exam-prev-btn" class="question-step" type="button">Previous</button>
+              <button id="exam-next-btn" class="question-step" type="button">Next</button>
+            </nav>
             <div class="panel-header"><div class="panel-title">Coursework Practice Assistant</div><div class="panel-subtitle">Practice your saved questions.</div></div>
 <div id="chat-window" class="chat-window">
   <!-- Question card display area -->
 </div>
 
-<!-- New: question navigation + personalized feedback (center area) -->
-<div class="exam-nav-wrapper">
-  <button id="exam-prev-btn" class="question-nav-btn bottom-nav-btn">← Last question</button>
-
-  <!--   Center area: feedback + scenario practice -->
-  <div class="exam-nav-center">
-    <button id="export-pdf-btn" class="export-pdf-btn" type="button" disabled>Generate PDF</button>
-    <div id="exam-feedback" class="exam-feedback"></div>
-  </div>
-
-  <!-- 右侧：下一题 + 问卷填写 -->
-  <div class="exam-nav-right">
-    <button id="exam-next-btn" class="question-nav-btn bottom-nav-btn">Next question →</button>
+            <div id="exam-feedback" class="exam-feedback" role="status"></div>
 
     <a
       href="https://survey.xjtlu.edu.cn/vm/Od13zJ.aspx"
@@ -271,10 +290,6 @@
     >
       Start Questionnaire
     </a>
-  </div>
-</div>
-
-
           </section>
           <details class="practice-score-details"><summary data-bank-i18n="scoreHistory">练习成绩记录</summary>
   <div id="score-panel" class="score-panel">
@@ -629,12 +644,12 @@
 <div id="group-message" class="bank-message" role="status" aria-live="polite" aria-atomic="true" hidden></div>
 <script src="{{ url_for('static', filename='vendor/katex-0.19.0/katex.min.js') }}"></script>
 <script src="{{ url_for('static', filename='vendor/katex-0.19.0/auto-render.min.js') }}"></script>
-<script src="{{ url_for('static', filename='math-content.js') }}?v=math-20261020"></script>
-<script src="{{ url_for('static', filename='app.js') }}?v=cleanup-20261126"></script>
+<script src="{{ url_for('static', filename='math-content.js') }}?v=feedback-20261215"></script>
+<script src="{{ url_for('static', filename='app.js') }}?v=feedback-20261215"></script>
 <script src="{{ url_for('static', filename='auth-roles.js') }}?v=wizpractice-20261020"></script>
 <script src="{{ url_for('static', filename='auth-recovery.js') }}?v=roles-20261016-interactive"></script>
-<script src="{{ url_for('static', filename='question-bank.js') }}?v=quality-20261021"></script>
-<script src="{{ url_for('static', filename='exams.js') }}?v=math-20261020"></script>
+<script src="{{ url_for('static', filename='question-bank.js') }}?v=feedback-20261215"></script>
+<script src="{{ url_for('static', filename='exams.js') }}?v=feedback-20261215"></script>
 <script src="{{ url_for('static', filename='groups.js') }}?v=roles-20261016-interactive"></script>
 </body>
 </html>

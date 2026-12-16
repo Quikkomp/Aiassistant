@@ -12,6 +12,16 @@ A Flask-based local RAG study assistant. It lets users upload course materials, 
 - Optional MySQL storage for accounts, rounds, answers, and chat history.
 - Learning groups with owner-managed membership, invitation links/QR codes, reviewed exam delivery and group-scoped results.
 
+## Reliable personal practice
+
+Question generation uses validated JSON records and retains independent question review. Grading returns validated verdicts, numeric scores, explanations and reference answers; malformed or failed model replies do not count as completed or incorrect. Partial credit uses the returned score everywhere and contributes to weakness feedback.
+
+Personal practice rounds and submitted answers/grades are saved in the question-bank SQLite database. Reopening a library restores them across browsers for the same signed-in account; a newer unsubmitted draft remains ungraded. Duplicate submissions of the same graded answer reuse its result, while changed answers can be submitted again. Published exams retain their separate single-attempt rules. Old libraries and feedback remain readable; pre-upgrade answers need resubmission to enter the new verified ledger.
+
+Startup adds `paper_json`, `practice_rounds` and `practice_answers` without replacing existing data. Back up the question-bank database before deployment. No new runtime dependencies are needed; restart the application and refresh the browser after updating. The existing MySQL profile-history mirror is best effort, while saved practice answers/grades are authoritative in SQLite. This change does not promise exactly-once history across repeated report requests.
+
+Tests: `tests/test_practice_reliability.py` uses real Flask/SQLite with scripted models, and `tests/question_bank_browser.cjs` covers failed grading, numeric partial credit, server restoration, newer drafts and feedback retry. No paid model calls or real accounts are used. Structured detailed explanations, upload hardening, retrieval filtering, incremental indexing and index caching remain follow-up work.
+
 ## Learning groups
 
 Open **小组 / Groups** in the sidebar. Teacher accounts can create groups and become their owners; students can join groups and view only their own membership and exam results.

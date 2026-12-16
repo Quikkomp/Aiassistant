@@ -22,6 +22,9 @@ from auth_store import AuthStore
 from auth_routes import make_auth_blueprint
 from mail_service import ResetService
 from url_routes import make_url_blueprint
+from practice_store import PracticeStore, PracticeError
+from practice_routes import make_practice_blueprint
+from learning_contracts import grade_text
 
 
 # ---------------- 基础配置 ----------------
@@ -964,7 +967,7 @@ def chat():
             user_id=user_id,
             conv_type="chat",  # 或者起名 "generate_questions"
             user_message=user_message,
-            assistant_message=reply,
+            assistant_message=str(reply),
             question_index=None,
         )
     except Exception as e:
@@ -1098,7 +1101,7 @@ def grade():
             question_type=question_type,
             selected_docs=selected_docs,
         )
-        return jsonify({"ok": True, "result": result_text})
+        return jsonify({"ok": True, "grade": result_text, "result": grade_text(result_text)})
     except Exception as e:
         return jsonify({"ok": False, "msg": str(e)}), 500
 
@@ -1141,20 +1144,26 @@ def exam_feedback():
     # ⭐ 新增：前端传来的本轮所有题目 & 得分
     all_items = data.get("all_items") or []
     round_score = data.get("round_score")
-
-    # ⭐ 新增：把本轮答题记录写入数据库（异常不影响原功能）
-    try:
-        user_id = get_current_user_id()
-        round_id = save_round_to_db(user_id=user_id, round_score=round_score, all_items=all_items)
-    except Exception as e:
-        print("⚠️ save_round_to_db failed:", e)
-
-    # ✅ 保持原来的个性化反馈逻辑
-    round_id = locals().get("round_id")
+    if data.get("practice_round_id"):
+        try:
+            packet, all_items = practice_store.results(data["practice_round_id"], get_current_user_id())
+            round_score = packet["score"]
+            wrong_items = [item for item in all_items if item["verdict"] in {"wrong", "partial"}]
+        except PracticeError as exc:
+            return jsonify({"ok": False, "msg": str(exc)}), exc.status
 
     try:
         agent = get_rag_agent_for_current_user()
         feedback_text = agent.summarize_wrong_questions(wrong_items)
+        round_id = None
+        try:
+            # Save history only after successful feedback, so a failed model
+            # request followed by retry does not itself duplicate history.
+            # Legacy client marks are never accepted as authoritative history.
+            if data.get("practice_round_id"):
+                round_id = save_round_to_db(user_id=get_current_user_id(), round_score=round_score, all_items=all_items)
+        except Exception:
+            app.logger.warning("Practice history mirror unavailable; SQLite grades retained")
         return jsonify({"ok": True, "feedback": feedback_text, "round_id": round_id})
     except Exception as e:
         return jsonify({"ok": False, "msg": str(e)}), 500
@@ -1165,6 +1174,11 @@ def round_analysis():
     data = request.get_json(silent=True) or {}
     all_items = data.get("all_items") or []
     round_id = data.get("round_id")
+    if data.get("practice_round_id"):
+        try:
+            _, all_items = practice_store.results(data["practice_round_id"], get_current_user_id())
+        except PracticeError as exc:
+            return jsonify({"ok": False, "msg": str(exc)}), exc.status
 
     if not all_items:
         return jsonify({"ok": False, "msg": "No completed round data was provided."}), 400
@@ -1378,6 +1392,8 @@ from group_store import GroupStore
 from group_routes import make_group_blueprint
 
 exam_store = ExamStore(os.path.join(BASE_DIR, "exams.sqlite3"))
+practice_store = PracticeStore(bank_store)
+app.register_blueprint(make_practice_blueprint(practice_store, get_rag_agent_for_current_user, get_current_user_id))
 app.register_blueprint(make_exam_blueprint(
     exam_store,
     bank_store, get_rag_agent_for_current_user,

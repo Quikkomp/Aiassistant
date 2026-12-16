@@ -47,6 +47,11 @@ def sets():
     return jsonify(ok=True, banks=banks.list(session.get('auth_user_id','guest')), limit=10)
 
 
+@app.route('/api/practice/banks/<bank_id>')
+def legacy_practice(bank_id):
+    return jsonify(ok=True, practice=None)
+
+
 @app.route('/api/kb_status')
 def kb():
     return jsonify(ok=True, files=[], ready=False, total_files=0)

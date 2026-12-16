@@ -77,13 +77,14 @@ const server = http.createServer(async (req,res) => {
     });
     await page.goto(base);
     await page.locator('.bank-open-btn').first().click();
+    await page.locator('.question-choice-text .katex').first().waitFor();
     assert.equal(await page.locator('.question-choice-text .katex').count(),4);
     await page.locator('.question-choice-btn[data-choice="C"]').click();
     assert.equal(await page.locator('.question-choice-btn[data-choice="C"]').getAttribute('aria-checked'),'true');
     await page.locator('.submit-btn').click();
     await page.locator('.grade-result .katex-display').waitFor();
     assert.equal(await page.locator('.grade-result .katex').count(),2);
-    await page.locator('.feedback-tools summary').click();
+    assert.match(await page.locator('.grade-result').innerText(),/参考答案：/);
     await page.locator('.explain-btn').click();
     await page.locator('#explain-modal-content .katex-display').waitFor();
     assert.equal(await page.locator('#explain-modal-question .katex').count(),4);
@@ -95,6 +96,7 @@ const server = http.createServer(async (req,res) => {
     assert.equal(bank.progress.questionEvaluations[0],feedback);
     await page.screenshot({path:path.join(out,'math-question-desktop.png'),fullPage:true});
     await page.reload();await page.locator('.bank-open-btn').first().click();
+    await page.locator('.question-choice-text .katex').first().waitFor();
     assert.equal(await page.locator('.question-choice-text .katex').count(),4);
     assert.equal(await page.locator('#exam-feedback .katex').count(),1);
     await page.locator('#exam-next-btn').click();
@@ -124,6 +126,7 @@ const server = http.createServer(async (req,res) => {
     await page.locator('#exam-view textarea').fill('C');
     await page.getByRole('button',{name:'提交并锁定答案',exact:true}).click();
     await page.locator('.exam-grade .katex').first().waitFor();
+    assert.match(await page.locator('.exam-grade').innerText(),/批改结果：正确/);
     assert.equal(await page.locator('#exam-view textarea').inputValue(),'C');
     assert.equal(await page.locator('#exam-view textarea').isDisabled(),true);
     await page.locator('.exam-learning summary').click();
@@ -142,6 +145,9 @@ const server = http.createServer(async (req,res) => {
     await page.locator('.round-question .katex').first().waitFor();
     assert.equal(await page.locator('#round-analysis .katex').count(),1);
     assert.equal(await page.locator('.round-answer-block .katex').count(),3);
+    assert.match(await page.locator('#round-answers').innerText(),/批改结果：正确/);
+    await page.locator('#profile-lang-btn').click();
+    assert.match(await page.locator('#round-answers').innerText(),/Result: Correct/);
     await page.evaluate(()=>document.fonts.ready);
     assert.deepEqual(external,[]);assert.deepEqual(failed,[]);assert.deepEqual(errors,[]);
     console.log('Math browser acceptance passed: options, grading, explanation, save/reload, exams, history, mobile, local fonts and safety.');

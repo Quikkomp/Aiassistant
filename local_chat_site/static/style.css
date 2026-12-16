@@ -866,13 +866,6 @@ body {
   justify-content: flex-start;
 }
 
-/* 让 “Got it / Not clear / Detailed Explanation” 三个按钮一行排列并留间距 */
-.learning-tools-row {
-  display: flex;
-  flex-wrap: wrap;      /* 一行放不下时自动换行 */
-  gap: 8px;             /* 三个按钮之间的水平/垂直间隔 */
-  align-items: center;
-}
 
 
 /* === 情景迁移练习区域 === */
@@ -2056,15 +2049,6 @@ body {
   align-items: stretch !important;
 }
 
-/* Keep Last and Next on the exact same horizontal line */
-#exam-prev-btn,
-#exam-next-btn {
-  margin-top: 0 !important;
-  align-self: start;
-  min-width: 132px !important;
-  height: 40px !important;
-}
-
 .exam-nav-right {
   align-items: flex-end !important;
   justify-content: flex-start;
@@ -2301,30 +2285,6 @@ body {
 .explain-btn:disabled,
 .qa-option-btn:disabled,
 .small-btn:disabled {
-  opacity: 0.58;
-  box-shadow: none !important;
-  transform: none;
-}
-
-#exam-prev-btn,
-#exam-next-btn {
-  background: var(--btn-primary-grad) !important;
-  color: #ffffff !important;
-  border: none !important;
-  box-shadow: var(--btn-primary-shadow) !important;
-  font-weight: 700 !important;
-  letter-spacing: 0;
-}
-
-#exam-prev-btn:hover:not(:disabled),
-#exam-next-btn:hover:not(:disabled) {
-  filter: brightness(1.06);
-  transform: translateY(-1px);
-  box-shadow: 0 12px 22px rgba(20, 184, 166, 0.32) !important;
-}
-
-#exam-prev-btn:disabled,
-#exam-next-btn:disabled {
   opacity: 0.58;
   box-shadow: none !important;
   transform: none;
@@ -3238,41 +3198,6 @@ body:not(.auth-register) .auth-copy-register {
   box-shadow: 0 8px 18px rgba(15, 23, 42, 0.045);
 }
 
-.learning-tools-row {
-  width: 100%;
-}
-
-.question-scenario-btn {
-  margin-left: auto;
-  min-height: 38px;
-  padding: 0 14px;
-  border-radius: 12px;
-  align-self: center;
-  white-space: nowrap;
-}
-
-.learning-tools-row .question-scenario-btn,
-button#scenario-entry-btn.question-scenario-btn {
-  width: auto !important;
-  min-width: 188px !important;
-  max-width: none !important;
-  min-height: 40px !important;
-  padding: 8px 16px !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  overflow: visible !important;
-  white-space: nowrap !important;
-  color: #ffffff !important;
-  font-size: 13px !important;
-  line-height: 1 !important;
-  text-indent: 0 !important;
-}
-
-.learning-tools-row .question-scenario-btn:disabled,
-button#scenario-entry-btn.question-scenario-btn:disabled {
-  min-width: 188px !important;
-}
 
 .qa-panel-header {
   gap: 4px !important;
@@ -3796,9 +3721,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .chat-window { min-height: 350px; padding: 8px; }
   .exam-nav-wrapper { grid-template-columns: 1fr 1fr !important; gap: 8px; }
   .exam-nav-center { grid-column: 1 / -1; grid-row: 2; }
-  #exam-prev-btn, #exam-next-btn, .survey-btn { min-width: 0 !important; width: 100%; }
+  .survey-btn { min-width: 0 !important; width: 100%; }
   .exam-nav-right { display: contents !important; }
-  #exam-next-btn { grid-column: 2; grid-row: 1; }
   .survey-btn { grid-column: 1 / -1; grid-row: 3; }
   .exam-feedback { margin: 0 !important; }
   .right-panel { display: none; }

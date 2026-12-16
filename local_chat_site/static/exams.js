@@ -321,13 +321,13 @@
   function renderAttempt() {
     const q=attempt.questions[index], sub=q.submission, finished=attempt.status==='completed';
     const done=attempt.questions.filter(item=>item.submission?.status==='graded').length;
-    const body=card();body.append(node('p',`${t('question')} ${index+1} / ${attempt.questions.length} · ${q.points} ${t('points')}`,{class:'exam-subtle'}),node('p',q.text,{class:'exam-question-text'}));
+    const body=card();body.append(node('p',`${t('question')} ${index+1} / ${attempt.questions.length} · ${q.points} ${t('points')}`,{class:'exam-subtle'}),node('p',window.mathUI.questionText(q.text),{class:'exam-question-text'}));
     const label=node('label',t('yourAnswer'),{class:'exam-field'}), input=node('textarea', '',{'aria-label':t('yourAnswer')});input.value=sub?.answer||q.draftAnswer||'';input.disabled=!!sub||finished;input.addEventListener('input',()=>q.draftAnswer=input.value);label.append(input);body.append(label);
     if(!sub&&!finished)body.append(button(t('submit'),()=>submitAnswer(input.value),true));
     else if(sub?.status!=='graded'&&!finished) body.append(node('p',t('pending'),{class:'exam-notice'}),button(t('retry'),()=>submitAnswer(sub.answer),true));
     if(sub?.status==='graded') {
       const feedback=node('div','',{class:'exam-grade'});
-      feedback.append(node('h3',`${t('score')} ${Number((sub.ratio*q.points).toFixed(2))} / ${q.points}`),node('p',sub.feedback,{class:'exam-text'}),node('h3',t('answer')),node('p',q.answer,{class:'exam-text'}),node('h3',t('explanation')),node('p',q.explanation,{class:'exam-text'}));
+      feedback.append(node('h3',`${t('score')} ${Number((sub.ratio*q.points).toFixed(2))} / ${q.points}`),node('p',window.mathUI.feedbackText(sub.feedback,currentLang),{class:'exam-text'}),node('h3',t('answer')),node('p',q.answer,{class:'exam-text'}),node('h3',t('explanation')),node('p',q.explanation,{class:'exam-text'}));
       body.append(node('p',t('locked'),{class:'exam-subtle'}),feedback,learning(q));
     }
     const actions=node('div','',{class:'exam-actions'});
@@ -338,8 +338,13 @@
       mode='result';renderResult();message();
       if(!attempt.report)await generateReport();
     },true);complete.disabled=!finished&&done!==attempt.questions.length;
-    actions.append(prev,next,complete);
-    content(button(t('back'),loadCatalog),heading(attempt.title,`${done} / ${attempt.questions.length} ${t('submitted')}`),numberNav(),body,actions);
+    prev.classList.add('question-step');next.classList.add('question-step');
+    const navigation=node('nav','',{class:'question-side-navigation','aria-label':zh()?'题目导航':'Question navigation'});
+    navigation.append(prev,next);
+    const shell=node('div','',{class:'exam-attempt-shell question-navigation-shell'});
+    shell.append(navigation,body);
+    actions.append(complete);
+    content(button(t('back'),loadCatalog),heading(attempt.title,`${done} / ${attempt.questions.length} ${t('submitted')}`),numberNav(),shell,actions);
   }
   async function generateReport() {
     message(t('reportLoading'));
@@ -368,8 +373,8 @@
     summary.append(node('p',zh()?'只读答卷：可查看学生已提交的内容，不会代替学生作答或修改成绩。':'Read-only: inspect submitted work without answering for the student or changing marks.',{class:'exam-subtle'}));
     const papers=data.questions.map((q,i)=>{
       const section=card(),answer=q.submission;
-      section.append(node('h3',`${t('question')} ${i+1} · ${answer?.status==='graded'?Number((answer.ratio*q.points).toFixed(2))+' / '+q.points:(answer? t('pending'):(zh()?'未作答':'Not answered'))}`),node('p',q.text,{class:'exam-question-text'}));
-      for(const [label,value] of [[zh()?'学生答案':'Student answer',answer?.answer||'—'],[t('answer'),q.answer],[t('explanation'),q.explanation],[t('rubric'),q.rubric],[zh()?'批改反馈':'Grading feedback',answer?.feedback||'—']])section.append(node('h4',label),node('p',value,{class:'exam-text'}));
+      section.append(node('h3',`${t('question')} ${i+1} · ${answer?.status==='graded'?Number((answer.ratio*q.points).toFixed(2))+' / '+q.points:(answer? t('pending'):(zh()?'未作答':'Not answered'))}`),node('p',window.mathUI.questionText(q.text),{class:'exam-question-text'}));
+      for(const [label,value] of [[zh()?'学生答案':'Student answer',answer?.answer||'—'],[t('answer'),q.answer],[t('explanation'),q.explanation],[t('rubric'),q.rubric],[zh()?'批改反馈':'Grading feedback',window.mathUI.feedbackText(answer?.feedback,currentLang)||'—']])section.append(node('h4',label),node('p',value,{class:'exam-text'}));
       return section;
     });
     const report=card();report.append(node('h2',t('weaknesses')),node('p',data.report||(zh()?'学生尚未生成个人分析报告。':'The student has not generated a study report yet.'),{class:'exam-text'}));

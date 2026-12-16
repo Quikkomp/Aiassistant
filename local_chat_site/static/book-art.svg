@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 208">
+  <!-- Shared shapes for the illustrated covers. The paper colour comes from CSS. -->
+  <defs>
+    <linearGradient id="light" x2=".35" y2="1">
+      <stop stop-color="#fffcdf"/><stop offset="1" stop-color="#fff" stop-opacity=".24"/>
+    </linearGradient>
+    <linearGradient id="shade" x2="0" y2="1">
+      <stop stop-color="#092049" stop-opacity="0"/><stop offset="1" stop-color="#081331" stop-opacity=".38"/>
+    </linearGradient>
+    <path id="spark" fill="#fffbdf" d="M0-7Q.7-.8 6 0Q.7.7 0 7Q-.7.7-6 0Q-.7-.8 0-7"/>
+    <g id="stars">
+      <use href="#spark" x="40" y="76"/><use href="#spark" transform="translate(132 116) scale(.65)"/>
+      <use href="#spark" transform="translate(118 53) scale(.8)"/>
+      <path fill="#fff" d="M65 52h2v2h-2zM99 39h1v1h-1zM33 108h2v2h-2zM142 73h2v2h-2zM87 67h1v1h-1zM52 98h1v1h-1z"/>
+    </g>
+    <path id="leaf" d="M0 0C-3-21 9-37 34-43C34-25 25-7 0 0Z"/>
+    <path id="wave" d="M-5 116Q19 91 54 113T122 111Q148 89 171 99"/>
+  </defs>
+  <symbol id="summit" viewBox="0 0 160 208">
+    <use href="#stars"/>
+    <circle cx="100" cy="89" r="34" fill="#ffecae"/>
+    <g fill="none" stroke="#fff5cf" opacity=".5">
+      <circle cx="100" cy="89" r="40"/><circle cx="100" cy="89" r="45" stroke-dasharray="1 4"/>
+    </g>
+    <path d="M0 128 44 90 55 98 78 76 97 94 108 101 131 89 160 118V208H0Z" fill="currentColor"/>
+    <path d="M0 128 44 90 55 98 78 76 97 94 108 101 131 89 160 118V208H0Z" fill="url(#light)" opacity=".86"/>
+    <path d="m78 76 19 18 11 7-16 12-10-17-7 4 5-12-9 5ZM44 90l11 8-10 13 2-11-7 1Z" fill="#142b66" opacity=".28"/>
+    <path d="m0 114 30 15 24-15 12 3 22-13 21 10 31-11 20-14v119H0Z" fill="currentColor"/>
+    <path d="M0 155q42-30 79-29t81-24v106H0Z" fill="#0c2c56" opacity=".24"/>
+    <path d="M0 143q49-15 92 5t68-6v66H0Z" fill="#0b2040" opacity=".34"/>
+    <path d="M0 175q50-9 74-18t86-7v58H0Z" fill="#0b2040" opacity=".42"/>
+    <path d="M0 0H160V208H0Z" fill="url(#shade)"/>
+  </symbol>
+  <symbol id="orbit" viewBox="0 0 160 208">
+    <use href="#stars"/>
+    <g fill="none" stroke="#fff" opacity=".36">
+      <circle cx="88" cy="110" r="63" stroke-dasharray="1 4"/>
+      <ellipse cx="87" cy="111" rx="47" ry="99" transform="rotate(42 87 111)" stroke-width=".8"/>
+      <path d="M1 198 154 45" stroke-dasharray="3 6"/>
+    </g>
+    <g transform="rotate(-22 87 109)">
+      <ellipse cx="87" cy="109" rx="69" ry="15" fill="none" stroke="#f9e9a8" stroke-width="1.6"/>
+      <circle cx="87" cy="109" r="39" fill="currentColor"/>
+      <circle cx="87" cy="109" r="39" fill="url(#light)"/>
+      <path d="M51 94q43 19 69-5M48 106q51 21 78-4M50 120q49 16 74 1M61 137q33 9 56-3" fill="none" stroke="#fff" opacity=".4" stroke-width="2"/>
+      <path d="M18 109a69 15 0 0 0 138 0" fill="none" stroke="#fff2bb" stroke-width="3"/>
+      <path d="M14 109a73 19 0 0 0 146 0" fill="none" stroke="#fff2bb" opacity=".65"/>
+    </g>
+    <circle cx="125" cy="59" r="6" fill="#ffe59d"/><circle cx="41" cy="153" r="3" fill="#fff9d3"/>
+    <use href="#spark" transform="translate(105 161) scale(.7)"/>
+    <path d="M0 0H160V208H0Z" fill="url(#shade)"/>
+  </symbol>
+  <symbol id="arches" viewBox="0 0 160 208">
+    <circle cx="99" cy="88" r="20" fill="#ffebad"/>
+    <path d="M28 171V96a56 56 0 0 1 112 0v89h-12V96a44 44 0 0 0-88 0v75Z" fill="url(#light)"/>
+    <path d="M21 167V96a63 63 0 0 1 126 0v89M48 167V96a36 36 0 0 1 72 0v89" fill="none" stroke="#fff4d2" opacity=".66"/>
+    <path d="M0 137 160 95V208H0Z" fill="#2c1444" opacity=".24"/>
+    <path d="M0 158 94 121v11h14v11h14v11h14v11h14v11h10v32H0Z" fill="#2c1444" opacity=".36"/>
+    <path d="M94 121 0 154v9l108-31H94Zm28 22L0 175v8l136-29h-14zm28 22L0 195v13l160-32h-10Z" fill="url(#light)" opacity=".82"/>
+    <path d="M0 0H160V208H0Z" fill="url(#shade)"/>
+    <use href="#spark" transform="translate(72 84) scale(.85)"/>
+  </symbol>
+  <symbol id="tide" viewBox="0 0 160 208">
+    <circle cx="88" cy="96" r="48" fill="none" stroke="#fff4cb" stroke-dasharray="1 4"/>
+    <circle cx="88" cy="96" r="42" fill="url(#light)" opacity=".32"/>
+    <circle cx="88" cy="96" r="31" fill="#ffdfa0"/>
+    <path d="M31 70q6-3 11 2 2-7 10-8M111 53q4-1 8 3 2-5 7-5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+    <path d="M0 112Q19 91 54 113T122 111Q148 89 171 99V208H0Z" fill="currentColor"/>
+    <path d="M0 126q28 25 74-1t86-3v86H0Z" fill="#002b4d" opacity=".32"/>
+    <path d="M0 163q25-35 77-9t83-4v58H0Z" fill="#002343" opacity=".4"/>
+    <g fill="none" stroke="#edfff9" opacity=".78">
+      <use href="#wave"/><use href="#wave" y="6"/><use href="#wave" y="12"/>
+      <use href="#wave" y="36"/><use href="#wave" y="42"/><use href="#wave" y="48"/><use href="#wave" y="54"/>
+    </g>
+    <path d="M0 0H160V208H0Z" fill="url(#shade)"/>
+  </symbol>
+  <symbol id="bloom" viewBox="0 0 160 208">
+    <circle cx="86" cy="107" r="54" fill="none" stroke="#fff4d9" opacity=".5"/>
+    <circle cx="86" cy="107" r="59" fill="none" stroke="#fff4d9" stroke-dasharray="1 4"/>
+    <path d="M83 176Q70 117 99 62M78 135l-26-28m27 43 37-25M83 102 62 71" fill="none" stroke="#fff4db" stroke-width="2"/>
+    <g fill="url(#light)">
+      <use href="#leaf" transform="translate(80 135) scale(-1 1) rotate(-9)"/>
+      <use href="#leaf" transform="translate(84 103) scale(-.85 .85) rotate(-20)"/>
+      <use href="#leaf" transform="translate(88 87) scale(.8 .83) rotate(-12)"/>
+      <use href="#leaf" transform="translate(81 117) rotate(11)"/>
+      <use href="#leaf" transform="translate(79 151) rotate(22)"/>
+    </g>
+    <g fill="#ffdb93"><circle cx="98" cy="130" r="5"/><circle cx="108" cy="123" r="4"/><circle cx="65" cy="91" r="4"/></g>
+    <use href="#spark" x="55" y="138"/><use href="#spark" x="115" y="76"/>
+    <path d="M0 0H160V208H0Z" fill="url(#shade)"/>
+  </symbol>
+  <symbol id="flight" viewBox="0 0 160 208">
+    <use href="#stars"/>
+    <circle cx="85" cy="110" r="55" fill="none" stroke="#ffefdd" stroke-opacity=".42"/>
+    <circle cx="85" cy="110" r="48" fill="#fff" opacity=".09"/>
+    <path d="M12 167c28-38 74-8 61-22-10-12-32 13-9 16 28 4 28-10 22-32" fill="none" stroke="#ffecba" stroke-width="1.5" stroke-dasharray="3 4"/>
+    <path d="m31 101 107-35-32 73-26-18-15 13-4-23Z" fill="#fff3d6"/>
+    <path d="m61 111 77-45-65 49-8 19Z" fill="#fad59b"/>
+    <path d="m73 115 7 6-15 13Z" fill="#874262"/>
+    <path d="M138 66 73 115l33 24Z" fill="url(#light)"/>
+    <use href="#spark" x="130" y="142"/>
+    <path d="M0 0H160V208H0Z" fill="url(#shade)"/>
+  </symbol>
+  <symbol id="night" viewBox="0 0 160 208">
+    <use href="#stars"/>
+    <path d="M96 56a39 39 0 1 0 27 58 35 35 0 0 1-27-58Z" fill="#fff1b4"/>
+    <use href="#spark" x="107" y="87"/>
+    <use href="#spark" transform="translate(124 72) scale(.55)"/>
+    <path d="M0 155q15-32 48-17 22-25 51 1 39-22 61 2v67H0Z" fill="url(#light)" opacity=".64"/>
+    <path d="M0 155q18-10 41 0 30-16 48 6 36-14 71 0v47H0Z" fill="currentColor"/>
+    <path d="M0 174q42-16 81 4 21-13 79-11v41H0Z" fill="#182555" opacity=".65"/>
+    <path d="M0 0H160V208H0Z" fill="url(#shade)"/>
+  </symbol>
+  <symbol id="geometry" viewBox="0 0 160 208">
+    <g fill="none" stroke="#fff6dc" stroke-width="1">
+      <circle cx="87" cy="105" r="61" stroke-dasharray="1 4"/>
+      <circle cx="87" cy="105" r="51" opacity=".6"/>
+      <path d="m87 44-53 92h106Zm0 122-53-92h106Z" opacity=".64"/>
+    </g>
+    <path d="m87 61 38 22v44l-38 22-38-22V83Z" fill="#eff3ff" opacity=".35"/>
+    <path d="m87 61 38 22-38 22-38-22Z" fill="#ffedac"/>
+    <path d="m87 105 38-22v44l-38 22Z" fill="#233e8c" opacity=".55"/>
+    <path d="m49 83 38 22v44l-38-22Z" fill="url(#light)"/>
+    <path d="m49 127 38-22 38 22M87 61v44" fill="none" stroke="#fff5e0" stroke-dasharray="2 4"/>
+    <use href="#spark" x="34" y="74"/><use href="#spark" x="140" y="136"/>
+    <path d="M0 0H160V208H0Z" fill="url(#shade)"/>
+  </symbol>
+  <symbol id="sail" viewBox="0 0 160 208">
+    <circle cx="86" cy="108" r="56" fill="none" stroke="#fffcdf" stroke-opacity=".56"/>
+    <circle cx="84" cy="108" r="48" fill="url(#light)" opacity=".3"/>
+    <circle cx="111" cy="80" r="13" fill="#ffdc85"/>
+    <path d="M31 74q7-2 12 3 2-7 10-7m-6-11q4-1 7 2 2-5 7-5" stroke="#fffbe7" fill="none" stroke-linecap="round" stroke-width="2"/>
+    <path d="M86 53Q37 87 47 129l39-6Z" fill="#fff4d9"/>
+    <path d="M90 73q32 25 34 55l-34-5Z" fill="url(#light)"/>
+    <path d="M41 134q39-7 88 0l-16 14H53Z" fill="#072f4d"/>
+    <path d="M0 146q38-12 80-2t80-6v70H0Z" fill="currentColor"/>
+    <g fill="none" stroke="#fff" opacity=".65"><use href="#wave" y="37"/><use href="#wave" y="45"/><use href="#wave" y="53"/></g>
+    <path d="M0 0H160V208H0Z" fill="url(#shade)"/>
+  </symbol>
+  <symbol id="compass" viewBox="0 0 160 208">
+    <g transform="translate(87 106)">
+      <g stroke="#fff2d4" fill="none">
+        <circle r="57" opacity=".5"/><circle r="51" stroke-width="4" stroke-dasharray="1 4.34"/><circle r="44" opacity=".6"/>
+        <path d="M0-64V64M-64 0H64" opacity=".8"/>
+      </g>
+      <g transform="rotate(30)">
+        <path d="M0-52 11-10 38 0 11 10 0 52-11 10-38 0-11-10Z" fill="#fff3cd"/>
+        <path d="M0-52 11-10 0 0 38 0 11 10 0 0 0 52-11 10 0 0-38 0-11-10 0 0Z" fill="#925537"/>
+        <circle r="5" fill="#ffe098" stroke="#fff"/>
+      </g>
+      <use href="#spark" x="-41" y="-40"/><use href="#spark" x="41" y="40"/>
+    </g>
+    <path d="M0 0H160V208H0Z" fill="url(#shade)"/>
+  </symbol>
+</svg>

@@ -115,7 +115,10 @@ class GenerationTests(unittest.TestCase):
             content = json.dumps({"questions": [
                 {"index": i, "valid": True, "issues": [], "reason": "", "reference_answer": "Internal marking points"}
                 for i in (1, 2)
-            ]}) if kwargs.get("response_format") else REPLY
+            ]}) if 'independent exam-question reviewer' in kwargs['messages'][0]['content'] else json.dumps({"questions": [
+                {"question_id": "q1", "type": "fill_blank", "stem": "Water freezes at ____.", "options": [], "difficulty": "medium"},
+                {"question_id": "q2", "type": "short_answer", "stem": "Explain freezing.", "options": [], "difficulty": "medium"},
+            ]})
             return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=content))])
         doc = SimpleNamespace(metadata={"source": "lecture.txt"}, page_content="KNOWLEDGE_ONLY: water freezes at zero Celsius.")
         agent = SimpleNamespace(db=SimpleNamespace(similarity_search_with_score=lambda *a, **k: [(doc, 0.1)]),

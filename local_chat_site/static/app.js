@@ -3,6 +3,7 @@ let chatHistory = []; // 鐢ㄦ潵璁板綍鍘嗗彶瀵硅瘽锛屼紶缁欏悗�
 let questionList = [];
 let questionAnswers = [];
 let questionEvaluations = [];
+let questionGrades = [];
 let currentQuestionIndex = 0;
 let activeQuestionType = "fill_blank";
 let questionExplainStage = [];
@@ -39,84 +40,8 @@ const THEME_KEY = "ui_theme";
 let currentLang = "zh";
 
 const I18N = {
-  "zh": {
-    "lang_toggle": "EN",
-    "kb_label": "???",
-    "documents": "???",
-    "title": "??????",
-    "subtitle": "????????????????????????",
-    "type": "??",
-    "fill_blank": "???",
-    "multiple_choice": "???",
-    "short_answer": "???",
-    "count": "??",
-    "difficulty": "???",
-    "difficulty_low": "?",
-    "difficulty_medium": "?",
-    "difficulty_high": "?",
-    "generate_questions": "????",
-    "prev_question": "???",
-    "next_question": "???",
-    "survey": "????",
-    "feedback_default": "??????????????????????",
-    "scenario_entry_desc": "????????????????????????",
-    "scenario_entry_disabled": "?????",
-    "no_score": "??????????????????????",
-    "latest_points": "???{n} ?",
-    "latest_empty": "???-- ?",
-    "total_attempts": "??????{n}",
-    "total_zero": "??????0",
-    "empty_questions_hint": "???????????????????????????????",
-    "question_x": "? {a} ? / ? {b} ?",
-    "your_answer": "????",
-    "submit": "??",
-    "detailed_explain": "????",
-    "ask_ai": "? AI",
-    "followup_title": "???????",
-    "need_submit_first": "??????????",
-    "need_submit_finish": "????????????",
-    "next_question_action": "???",
-    "extra_practice": "????",
-    "no_more_questions_tip": "????????????????????????????",
-    "qa_error": "? ?????",
-    "qa_request_failed": "? ?????????????????",
-    "qa_followup_prompt": "?????????????",
-    "scenario_title": "??????????",
-    "scenario_generate": "?????",
-    "scenario_not_ready": "????????",
-    "scenario_need_generate": "????????",
-    "scenario_submit_first": "??????????",
-    "scenario_modal_need_submit": "???????????????",
-    "please_input_answer": "??????????",
-    "grading_failed": "???????????",
-    "network_error_grade": "??????????????????????",
-    "submit_answer": "????",
-    "kb_empty": "?????????????",
-    "delete_file_title": "?????????",
-    "delete_btn": "??",
-    "no_metadata": "????",
-    "delete_failed": "?????",
-    "delete_failed_server": "?????????????????",
-    "select_file_first": "???????",
-    "uploading": "???...",
-    "upload_success": "??????{names}\\n??????? {n} ????",
-    "upload_failed": "?????",
-    "upload_failed_server": "?????????????????",
-    "upload_kb_btn": "??????",
-    "kb_rebuilding": "??????...",
-    "upload_material_first": "??????",
-    "checking_docs_before_generate": "?????????????????????",
-    "generate_loading": "???...",
-    "error_prefix": "???",
-    "request_failed": "?????????????????",
-    "upload_exam_first": "?????????????",
-    "upload_parse_loading": "??????...",
-    "upload_exam_ok": "??? {saved} ???????? {imported} ???",
-    "upload_past_btn": "????????",
-    "generate_btn": "????"
-  },
   "en": {
-    "lang_toggle": "??",
+    "lang_toggle": "中文",
     "kb_label": "Knowledge Base",
     "documents": "documents",
     "title": "Coursework Practice Assistant",
@@ -131,8 +56,8 @@ const I18N = {
     "difficulty_medium": "Medium",
     "difficulty_high": "High",
     "generate_questions": "Generate Questions",
-    "prev_question": "← Last question",
-    "next_question": "Next question →",
+    "prev_question": "Previous",
+    "next_question": "Next",
     "survey": "Start Questionnaire",
     "feedback_default": "After completing all questions, I will tell you which areas need improvement.",
     "scenario_entry_desc": "You can click below to generate similar questions using the same concept.",
@@ -146,7 +71,7 @@ const I18N = {
     "question_x": "Question {a} / {b}",
     "your_answer": "Your Answer",
     "submit": "Submit",
-    "detailed_explain": "Detailed Explanation",
+    "detailed_explain": "Explain",
     "ask_ai": "Ask AI",
     "followup_title": "Follow-up Questions for This Problem",
     "need_submit_first": "Please submit your answer and complete grading first.",
@@ -154,11 +79,14 @@ const I18N = {
     "next_question_action": "Next Question",
     "extra_practice": "Extra Practice",
     "no_more_questions_tip": "You reached the last question.",
-    "qa_error": "? Error: ",
-    "qa_request_failed": "? Request failed. Please check backend service.",
+    "qa_error": "Error: ",
+    "qa_request_failed": "Request failed. Please try again later.",
+    "unknown_error": "Unknown error",
+    "explain_failed": "Unable to generate an explanation. Please try again later.",
+    "grading": "Grading…",
     "qa_followup_prompt": "Any further questions about this problem?",
     "scenario_title": "Scenario Practice (Retry Incorrect Questions)",
-    "scenario_generate": "Generate Similar Question",
+    "scenario_generate": "Similar question",
     "scenario_not_ready": "No scenario question has been generated yet.",
     "scenario_need_generate": "Please generate a scenario question first.",
     "scenario_submit_first": "Please submit and finish grading first.",
@@ -208,7 +136,7 @@ const I18N = {
   }
 };
 
-const ZH_OVERRIDES = {
+I18N.zh = {
   lang_toggle: "EN",
   kb_label: "知识库",
   documents: "份文档",
@@ -224,8 +152,9 @@ const ZH_OVERRIDES = {
   difficulty_medium: "中",
   difficulty_high: "高",
   generate_btn: "生成试题",
-  prev_question: "← 上一题",
-  next_question: "下一题 →",
+  generate_questions: "生成试题",
+  prev_question: "上一题",
+  next_question: "下一题",
   survey: "开始问卷",
   feedback_default: "完成全部题目后，我会告诉你需要加强的知识点。",
   scenario_entry_desc: "你可以点击下方按钮，基于同一知识点生成相似题目。",
@@ -249,6 +178,9 @@ const ZH_OVERRIDES = {
   no_more_questions_tip: "你已经到最后一题了，可以回看前面的题目，或结束本轮练习。",
   qa_error: "❌ 发生错误：",
   qa_request_failed: "❌ 请求失败，请检查后端是否正常运行。",
+  unknown_error: "未知错误",
+  explain_failed: "讲解生成失败，请稍后重试。",
+  grading: "批改中…",
   qa_followup_prompt: "关于这道题还有其他问题吗？",
   scenario_title: "情景练习（错题重练）",
   scenario_generate: "生成类似题",
@@ -290,7 +222,7 @@ const ZH_OVERRIDES = {
   completion_title: "已完成所有题目",
   completion_subtitle: "可在下方查看全部题号，并返回任意题目复习。",
   completion_status: "已完成",
-  completion_review: "Review",
+  completion_review: "查看作答",
   completion_question_label: "第 {n} 题",
   completion_back: "返回完成列表",
   completion_analyze: "分析本轮表现",
@@ -303,9 +235,6 @@ function t(key, vars = {}) {
   const table = I18N[currentLang] || I18N.zh;
   const fallback = I18N.en;
   let text = table[key] ?? fallback[key] ?? key;
-  if (currentLang === "zh" && ZH_OVERRIDES[key]) {
-    text = ZH_OVERRIDES[key];
-  }
   Object.keys(vars).forEach((k) => {
     text = text.replace(`{${k}}`, String(vars[k]));
   });
@@ -434,11 +363,24 @@ function applyAuthI18n() {
   window.roleUI?.translate();
 }
 
+function roundFeedbackText(value) {
+  const defaults = [I18N.en.feedback_default, I18N.zh.feedback_default,
+    "After completing all questions, I will tell you which knowledge points need improvement."];
+  return !value || defaults.includes(value) ? t("feedback_default") : value;
+}
+
 function applyStaticI18n() {
   document.documentElement.lang = currentLang === "zh" ? "zh-CN" : "en";
   document.title = currentLang === "zh" ? "智练 WizPractice | 智能练习平台" : "WizPractice | Practice with insight";
   const zh = currentLang === "zh";
   const panelTitle = document.querySelector(".panel-title");
+  document.querySelector(".bank-navigation")?.setAttribute("aria-label", zh ? "主导航" : "Main navigation");
+  document.querySelector(".difficulty-control")?.setAttribute("aria-label", t("difficulty"));
+  document.getElementById("past-exam-template-source")?.setAttribute("aria-label", zh ? "选择模拟卷模板" : "Choose a paper template");
+  document.querySelectorAll(".material-delete-btn").forEach(button => {
+    button.title = t("delete_file_title");
+    button.setAttribute("aria-label", button.title);
+  });
   if (panelTitle) panelTitle.innerText = t("title");
   const panelSubtitle = document.querySelector(".panel-subtitle");
   if (panelSubtitle) panelSubtitle.innerText = t("subtitle");
@@ -503,15 +445,20 @@ function applyStaticI18n() {
   if (sendBtn && !sendBtn.disabled) sendBtn.innerText = t("generate_btn");
 
   const prevBtn = document.getElementById("exam-prev-btn");
-  if (prevBtn) prevBtn.innerText = t("prev_question");
+  if (prevBtn) {
+    prevBtn.textContent = t("prev_question");
+    prevBtn.parentElement.setAttribute("aria-label", zh ? "题目导航" : "Question navigation");
+  }
   const nextBtn = document.getElementById("exam-next-btn");
-  if (nextBtn) nextBtn.innerText = t("next_question");
+  if (nextBtn) nextBtn.textContent = t("next_question");
   const surveyBtn = document.querySelector(".survey-btn");
   if (surveyBtn) surveyBtn.innerText = t("survey");
   const exportPdfBtn = document.getElementById("export-pdf-btn");
   if (exportPdfBtn && !exportPdfBtn.dataset.loading) exportPdfBtn.innerText = t("export_pdf");
   const examFeedback = document.getElementById("exam-feedback");
-  if (examFeedback) window.mathUI.setText(examFeedback, t("feedback_default"));
+  if (examFeedback && !examFeedback.querySelector("button")) {
+    window.mathUI.setText(examFeedback, roundFeedbackText(window.mathUI.source(examFeedback)));
+  }
   const scenarioEntryBtn = document.getElementById("scenario-entry-btn");
   if (scenarioEntryBtn && scenarioEntryBtn.disabled) scenarioEntryBtn.innerText = t("scenario_entry_disabled");
 
@@ -522,9 +469,8 @@ function applyStaticI18n() {
 
   const kbTitle = document.querySelector(".bordered-box h2");
   if (kbTitle) kbTitle.innerText = zh ? "知识库" : "Knowledge Base";
-  const hints = document.querySelectorAll(".hint");
-  if (hints[0]) hints[0].innerHTML = zh ? "支持上传 <strong>txt, md, pdf, docx, pptx、图片</strong> 等格式文件。" : "Supports uploading <strong>txt, md, pdf, docx, pptx, images</strong> and other formats.";
-  if (hints[1]) hints[1].innerHTML = zh ? "支持上传 <strong>任意格式</strong> 的历年试卷文件（pdf、docx、pptx、图片等），系统将基于其生成相似题目。" : "Supports uploading <strong>any type</strong> of previous model files (pdf, docx, pptx, images, etc.). The system will generate similar questions based on the model.";
+  const materialHint = document.querySelector(".bordered-box .hint");
+  if (materialHint) materialHint.textContent = zh ? "支持上传 TXT、MD、PDF、DOCX、PPTX 和图片。" : "Upload TXT, MD, PDF, DOCX, PPTX or image files.";
 
   const materialTitle = document.querySelector(".material-list-title");
   if (materialTitle) materialTitle.innerText = zh ? "选择参考资料（默认全选）" : "Select reference materials (enabled by default)";
@@ -574,6 +520,11 @@ function applyStaticI18n() {
 
   const guestLoginBtn = document.getElementById("guest-login-btn");
   if (guestLoginBtn) guestLoginBtn.innerText = zh ? "登录" : "Login";
+  const logoutBtn = document.getElementById("logout-btn");
+  if (logoutBtn) logoutBtn.innerText = zh ? "退出登录" : "Logout";
+  document.getElementById("scenario-close-btn")?.setAttribute("aria-label", zh ? "关闭类似题" : "Close scenario practice");
+  document.getElementById("explain-close-btn")?.setAttribute("aria-label", zh ? "关闭讲解" : "Close explanation");
+  document.getElementById("scenario-qa-send-btn")?.setAttribute("aria-label", zh ? "发送追问" : "Send question");
 }
 
 function setLanguage(lang) {
@@ -588,6 +539,10 @@ function setLanguage(lang) {
   applyAuthI18n();
   applyStaticI18n();
   refreshMaterialEmptyHintLanguage();
+  renderPastExamTemplatePicker();
+  document.querySelectorAll("#previous-files-list .exam-db-meta-line").forEach((row, i) => {
+    if (pastExamQuestions[i]) translatePastExamMeta(row, pastExamQuestions[i]);
+  });
   updatePastExamTemplateUi();
   renderScoreChart();
   renderQuestionCard();
@@ -668,19 +623,10 @@ function renderFeedbackText(container, text) {
   const raw = String(text || "").trim();
   if (!raw) return;
 
-  window.mathUI.feedbackLines(raw).forEach((line) => {
+  window.mathUI.feedbackRows(raw, currentLang).forEach(({kind, text}) => {
     const div = document.createElement("div");
-    const trimmed = line.trim();
-    if (/^Result\s*:/i.test(trimmed)) {
-      div.className = "feedback-line feedback-result";
-    } else if (/^Reference answer\s*:/i.test(trimmed)) {
-      div.className = "feedback-line feedback-reference";
-    } else if (/^Brief explanation\s*:/i.test(trimmed)) {
-      div.className = "feedback-line feedback-explanation";
-    } else {
-      div.className = "feedback-line";
-    }
-    window.mathUI.setText(div, line);
+    div.className = kind ? "feedback-line feedback-" + kind : "feedback-line";
+    window.mathUI.setText(div, text);
     container.appendChild(div);
   });
 }
@@ -734,7 +680,7 @@ async function exportQuestionsPdf() {
       } catch (_) {
         msg = await res.text();
       }
-      alert(t("export_pdf_failed") + (msg || "Unknown error"));
+      alert(t("export_pdf_failed") + (msg || t("unknown_error")));
       return;
     }
 
@@ -791,33 +737,27 @@ function saveScoreHistory() {
 // 鏍规嵁鎵规敼鏂囨湰閲岀殑鈥滅粨鏋滐細...鈥濇帹鏂竴涓垎鏁?
 // 鏄犲皠瑙勫垯锛氭纭?100锛岄儴鍒嗘纭?60锛岄敊璇?0
 
+function gradeForQuestion(idx) {
+  const grade = questionGrades[idx];
+  if (grade && ['correct','partial','wrong'].includes(grade.verdict) &&
+      typeof grade.score === 'number' && Number.isFinite(grade.score) && grade.score >= 0 && grade.score <= 100 &&
+      (grade.verdict !== 'correct' || grade.score === 100) &&
+      (grade.verdict !== 'wrong' || grade.score === 0) &&
+      (grade.verdict !== 'partial' || (grade.score > 0 && grade.score < 100))) return grade;
+  if (grade) return null;
+  // Read-only adapter for historical saved feedback and older clients.
+  const line = String(questionEvaluations[idx] || '').split(/\r?\n/)[0].trim();
+  const match = /^Result:\s*(Correct|Partially correct|Incorrect)$/i.exec(line);
+  if (!match) return null;
+  const verdict = {'correct':'correct','partially correct':'partial','incorrect':'wrong'}[match[1].toLowerCase()];
+  return {verdict, score: {correct:100, partial:50, wrong:0}[verdict]};
+}
+
 function computeRoundScoreFromEvaluations() {
-  if (!questionList || questionList.length === 0) return null;
-
-  const total = questionList.length;
-  let correctCount = 0;
-  let partialCount = 0;
-
-  for (let i = 0; i < total; i++) {
-    const fb = questionEvaluations[i] || "";
-    const firstLine = String(fb).split(/\r?\n/)[0] || "";
-
-    if (!firstLine) continue;
-
-    if (firstLine.includes("Partially correct")) {
-      partialCount += 1;
-    } else if (firstLine.includes("Incorrect") || firstLine.includes("Not correct")|| firstLine.includes("Wrong")) {
-      // wrong锛屼笉鍔犲垎
-    } else if (firstLine.includes("Correct")) {
-      correctCount += 1;
-    }
-  }
-
-  if (total === 0) return null;
-
-  // 姝ｇ‘棰樿 1 鍒嗭紝閮ㄥ垎姝ｇ‘璁?0.5 鍒嗭紙浣犲彲浠ユ寜闇€瑕佽皟鏁达級
-  const accuracy = ((correctCount + 0.5 * partialCount) / total) * 100;
-  return Math.round(accuracy);  // 鍥涜垗浜斿叆寰楀埌 0~100 鐨勬暣鏁?
+  if (!questionList.length || !isRoundComplete()) return null;
+  const grades = questionList.map((_, i) => gradeForQuestion(i));
+  if (grades.some(g => !g)) return null;
+  return Math.round(grades.reduce((sum, g) => sum + g.score, 0) / grades.length);
 }
 
 // 鍦ㄩ〉闈笂缁樺埗鎶樼嚎鍥?
@@ -1097,7 +1037,7 @@ async function sendQaQuestion() {
       appendQaBubble("assistant", followupText);
       qaHistory.push({ role: "assistant", content: followupText });
     } else {
-      const msg = data.msg || "鏈煡閿欒";
+      const msg = data.msg || t("unknown_error");
       appendQaBubble("assistant", t("qa_error") + msg);
     }
   } catch (e) {
@@ -1109,6 +1049,28 @@ async function sendQaQuestion() {
   }
 }
 
+
+function practiceQuestionNav(idx, total) {
+  const nav = document.createElement("nav");
+  nav.className = "practice-numbers";
+  nav.setAttribute("aria-label", currentLang === "zh" ? "跳转到题目" : "Jump to question");
+  questionList.forEach((_, i) => {
+    const number = document.createElement("button");
+    number.type = "button";
+    number.textContent = String(i + 1);
+    number.setAttribute("aria-label", t("question_x", {a:i + 1, b:total}));
+    if (i === idx) number.setAttribute("aria-current", "step");
+    number.classList.toggle("done", !!answeredFlags[i]);
+    number.addEventListener("click", () => {
+      if (i === idx) return;
+      currentQuestionIndex = i;
+      renderQuestionCard();
+      document.querySelector('.practice-numbers [aria-current="step"]')?.focus({preventScroll:true});
+    });
+    nav.append(number);
+  });
+  return nav;
+}
 
 function renderQuestionCard() {
   window.bankUI?.renderProgress();
@@ -1164,6 +1126,14 @@ function renderQuestionCard() {
   headerTitle.className = "question-card-title";
   headerTitle.innerText = t("question_x", { a: idx + 1, b: total });
   header.appendChild(headerTitle);
+  const currentQuestionType = inferQuestionType(questionList[idx]);
+  const typeLabel = document.createElement("span");
+  typeLabel.className = "practice-type";
+  const types = {fill_blank:["填空题","Fill in the blank"], multiple_choice:["选择题","Multiple choice"], short_answer:["简答题","Short answer"]};
+  typeLabel.textContent = (types[currentQuestionType] || ["练习题","Practice"])[currentLang === "zh" ? 0 : 1];
+  header.append(typeLabel);
+  const numbers = practiceQuestionNav(idx, total);
+  if (total > 1) header.append(numbers);
 
   if (isRoundComplete()) {
     const backToOverviewBtn = document.createElement("button");
@@ -1180,18 +1150,19 @@ function renderQuestionCard() {
   // 棰樺共
   const body = document.createElement("div");
   body.className = "question-card-body";
-  const currentQuestionType = inferQuestionType(questionList[idx]);
+  const stem = window.mathUI.questionText(questionList[idx]);
   if (currentQuestionType === "multiple_choice") {
-    renderMultipleChoiceQuestionBody(body, questionList[idx], idx);
+    renderMultipleChoiceQuestionBody(body, stem, idx);
   } else {
-    window.mathUI.setText(body, questionList[idx]);
+    window.mathUI.setText(body, stem);
   }
 
   // 绛旈鍖哄煙
   const answerArea = document.createElement("div");
   answerArea.className = "answer-area";
 
-  const answerLabel = document.createElement("div");
+  const answerLabel = document.createElement("label");
+  answerLabel.htmlFor = "practice-answer";
   answerLabel.className = "answer-label";
   answerLabel.innerText = t("your_answer");
 
@@ -1201,11 +1172,13 @@ function renderQuestionCard() {
     answerArea.appendChild(answerLabel);
     const answerInput = document.createElement("textarea");
     answerInput.className = "answer-input";
-    answerInput.placeholder = "Write your answer here...";
+    answerInput.id = "practice-answer";
+    answerInput.placeholder = currentLang === "zh" ? "在这里输入你的答案…" : "Write your answer here…";
     if (questionAnswers[idx]) {
       answerInput.value = questionAnswers[idx];
     }
     answerInput.addEventListener("input", (e) => {
+      if (questionAnswers[idx] !== e.target.value) invalidateQuestionGrade(idx);
       questionAnswers[idx] = e.target.value;
     });
     answerArea.appendChild(answerInput);
@@ -1223,7 +1196,7 @@ function renderQuestionCard() {
 
   const submitBtn = document.createElement("button");
   submitBtn.className = "submit-btn";
-  submitBtn.innerText = t("submit");
+  submitBtn.innerText = t("submit_answer");
 
 
   // 鉁?鈥滅簿璁测€濇寜閽細鐢ㄦ潵鎵撳紑绮捐寮圭獥
@@ -1244,55 +1217,27 @@ function renderQuestionCard() {
   scenarioBtn.innerText = t("scenario_generate");
   scenarioBtn.title = "";
 
-  // 猸?鎶娾€淕ot it / I don't understand / Detailed Explanation / Ask AI鈥?鏀惧湪鍚屼竴琛?
-  const understandRow = document.createElement("div");
-  understandRow.className = "learning-tools-row";
-  const makeActionGroup = (className, label, buttons) => {
-    const group = document.createElement("div");
-    group.className = `feedback-action-group ${className}`;
-    group.setAttribute("role", "group");
-    group.setAttribute("aria-label", label);
-    const heading = document.createElement("span");
-    heading.className = "feedback-action-label";
-    heading.textContent = label;
-    const controls = document.createElement("div");
-    controls.className = "feedback-action-buttons";
-    buttons.forEach(button => { button.type = "button"; controls.appendChild(button); });
-    group.append(heading, controls);
-    return group;
-  };
-  understandRow.append(
-    makeActionGroup("feedback-learning-group", currentLang === "zh" ? "学习工具" : "Learning tools", [explainBtn, askAiBtn, scenarioBtn])
-  );
-
-
-  // 鍙湁鎵规敼杩囧悗鎵嶈兘鐐圭悊瑙ｇ浉鍏虫寜閽?
-    // 鍙湁鎵规敼杩囧悗鎵嶈兘鐐圭悊瑙ｇ浉鍏虫寜閽?
-  let canUseLearningTools = false;
-  if (
-    Array.isArray(answeredFlags) &&
-    answeredFlags.length === questionList.length
-  ) {
-    canUseLearningTools = !!answeredFlags[idx];
+  const toolsLabel = currentLang === "zh" ? "学习工具" : "Learning tools";
+  const toolsRow = document.createElement("div");
+  toolsRow.className = "learning-tools-row";
+  const group = document.createElement("div");
+  group.className = "feedback-learning-group";
+  const heading = document.createElement("span");
+  heading.className = "feedback-action-label";
+  heading.textContent = toolsLabel;
+  const controls = document.createElement("div");
+  controls.className = "feedback-action-buttons";
+  for (const button of [explainBtn, askAiBtn, scenarioBtn]) {
+    button.type = "button";
+    controls.appendChild(button);
   }
-
-  if (!canUseLearningTools) {
-    explainBtn.disabled = true;
-    askAiBtn.disabled = true;
-
-    const disableTip = t("need_submit_first");
-    explainBtn.title = disableTip;
-    askAiBtn.title = disableTip;
-  } else {
-    explainBtn.disabled = false;
-    askAiBtn.disabled = false;
-
-    explainBtn.title = "";
-    askAiBtn.title = "";
+  group.append(heading, controls);
+  toolsRow.appendChild(group);
+  const canUseLearningTools = !!answeredFlags[idx];
+  for (const button of [explainBtn, askAiBtn]) {
+    button.disabled = !canUseLearningTools;
+    button.title = canUseLearningTools ? "" : t("need_submit_first");
   }
-
-
-  // 鎵规敼缁撴灉鍖哄煙
   const resultBox = document.createElement("div");
   resultBox.className = "grade-result";
   if (questionEvaluations[idx]) {
@@ -1312,9 +1257,6 @@ function renderQuestionCard() {
     gradeQuestion(idx, submitBtn, resultBox);
   });
 
-  // 鎴戠悊瑙ｄ簡锛氳烦涓嬩竴棰?
-
-  // 鎴戞病鐞嗚В锛氳蛋绮捐 + 鑱婂ぉ閫昏緫
 
   explainBtn.addEventListener("click", () => {
     openExplainModal(idx, explainBtn);
@@ -1326,17 +1268,15 @@ function renderQuestionCard() {
   });
 
 
-  // 鎸夋樉绀洪『搴忥細鎻愪氦绛旀 -> 鎵规敼缁撴灉 -> 鈥滄垜鐞嗚В浜?+ 鎴戞病鐞嗚В鈥濅竴琛?
   actions.appendChild(submitBtn);
   actions.appendChild(resultBox);
-  const feedbackTools = document.createElement("details");
+  const feedbackTools = document.createElement("section");
   feedbackTools.className = "feedback-tools";
-  const feedbackSummary = document.createElement("summary");
-  feedbackSummary.textContent = currentLang === "zh" ? "讲解、追问与巩固练习" : "Explanations, follow-up and extra practice";
-  feedbackTools.append(feedbackSummary, understandRow);
+  feedbackTools.setAttribute("aria-label", toolsLabel);
+  feedbackTools.appendChild(toolsRow);
   const feedbackHint = document.createElement("p");
   feedbackHint.className = "feedback-action-hint";
-  feedbackHint.textContent = currentLang === "zh" ? "提交并批改后，即可查看讲解或追问 AI。" : "Submit your answer to unlock explanations and AI follow-up.";
+  feedbackHint.textContent = currentLang === "zh" ? "批改后可查看讲解或追问 AI。" : "Grading unlocks explanations and AI chat.";
   feedbackHint.hidden = canUseLearningTools;
   feedbackTools.appendChild(feedbackHint);
   actions.appendChild(feedbackTools);
@@ -1360,7 +1300,7 @@ function renderQuestionCard() {
 
   const qaSubtitle = document.createElement("div");
   qaSubtitle.className = "qa-panel-subtitle";
-  qaSubtitle.innerText = "You may ask follow-up questions about this problem.";
+  qaSubtitle.innerText = t("qa_followup_prompt");
 
   qaHeader.appendChild(qaTitle);
   qaHeader.appendChild(qaSubtitle);
@@ -1370,23 +1310,6 @@ function renderQuestionCard() {
   qaChatWindow.className = "qa-chat-window";
 
   // 鏈杩涗竴姝ユ彁闂?鈥斺€?鍒濆姘旀场鏂囨锛? 涓煭鍙ヤ腑闅忔満閫?1 涓級
-  const followupHints = [
-    "Is there anything you still don鈥檛 understand?",
-"Do you have any other questions?",
-"Which parts are still unclear to you?",
-"Are there any concepts from this topic that remain confusing?",
-"Is there anything you鈥檇 like further clarification on?",
-"Did we miss any questions you still want to ask?",
-"Which part are you still unsure about?"
-
-  ];
-  const randomHint =
-    followupHints[Math.floor(Math.random() * followupHints.length)];
-
-  const qaPlaceholder = document.createElement("div");
-  qaPlaceholder.className = "qa-placeholder";
-  qaPlaceholder.innerText = randomHint;
-  qaChatWindow.appendChild(qaPlaceholder);
 
 
   const qaInputRow = document.createElement("div");
@@ -1394,10 +1317,11 @@ function renderQuestionCard() {
 
   const qaInput = document.createElement("textarea");
   qaInput.id = "qa-input";
-  qaInput.placeholder = "You may ask further questions about this problem.";
+  qaInput.placeholder = currentLang === "zh" ? "输入你想追问的问题…" : "Type your question here...";
 
   const qaButton = document.createElement("button");
   qaButton.id = "qa-send-btn";
+  qaButton.setAttribute("aria-label", currentLang === "zh" ? "发送追问" : "Send question");
   qaButton.innerText = "→";
 
   qaInputRow.appendChild(qaInput);
@@ -1422,6 +1346,10 @@ function renderQuestionCard() {
 
   wrapper.appendChild(card);
   container.appendChild(wrapper);
+  if (numbers.scrollWidth > numbers.clientWidth) {
+    const selected = numbers.children[idx];
+    numbers.scrollLeft = selected.offsetLeft - (numbers.clientWidth - selected.offsetWidth) / 2;
+  }
 
   // The scenario button must be in the document before lookup-based wiring runs.
   updateScenarioEntry(idx);
@@ -1570,33 +1498,13 @@ function renderCompletionOverview(container) {
 }
 
 function buildFullRoundItems() {
-  return questionList.map((question, idx) => {
-    const evaluation = questionEvaluations[idx] || "";
-    const studentAnswer = (questionAnswers[idx] || "").trim();
-    const firstLine = String(evaluation).split(/\r?\n/)[0] || "";
-
-    let verdict = "unknown";
-    if (firstLine.includes("Partially correct")) {
-      verdict = "partial";
-    } else if (
-      firstLine.includes("Incorrect") ||
-      firstLine.includes("Not correct") ||
-      firstLine.includes("Wrong")
-    ) {
-      verdict = "wrong";
-    } else if (firstLine.includes("Correct")) {
-      verdict = "correct";
-    }
-
-    return {
-      index: idx,
-      question,
-      student_answer: studentAnswer,
-      evaluation,
-      verdict,
-      question_type: inferQuestionType(question),
-    };
-  });
+  return questionList.map((question, idx) => ({
+    index: idx, question, student_answer: (questionAnswers[idx] || '').trim(),
+    evaluation: questionEvaluations[idx] || '',
+    verdict: gradeForQuestion(idx)?.verdict || 'unknown',
+    score: gradeForQuestion(idx)?.score ?? null,
+    question_type: inferQuestionType(question),
+  }));
 }
 
 async function requestRoundAnalysis(button, target) {
@@ -1611,7 +1519,7 @@ async function requestRoundAnalysis(button, target) {
     const resp = await fetch("/api/round_analysis", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ all_items: buildFullRoundItems(), round_id: currentRoundId }),
+      body: JSON.stringify({ all_items: buildFullRoundItems(), round_id: currentRoundId, practice_round_id: window.bankUI?.practiceRoundId }),
     });
     const data = await resp.json();
     if (data.ok) {
@@ -1628,7 +1536,27 @@ async function requestRoundAnalysis(button, target) {
   }
 }
 
+function invalidateQuestionGrade(idx) {
+  const hadGrade = Boolean(answeredFlags[idx] || questionGrades[idx] || questionEvaluations[idx]);
+  answeredFlags[idx] = false;
+  questionGrades[idx] = null;
+  questionEvaluations[idx] = '';
+  hasShownRoundFeedback = false;
+  showCompletionOverview = false;
+  currentRoundId = null;
+  wrongQuestions = wrongQuestions.filter(item => item.index !== idx);
+  if (hadGrade) {
+    const result = document.querySelector('.grade-result');
+    if (result) result.textContent = currentLang === 'zh' ? '答案已修改，请重新提交批改。' : 'Answer changed. Submit it again for grading.';
+    document.querySelectorAll('.explain-btn, .ask-ai-btn').forEach(button => button.disabled = true);
+    const hint = document.querySelector('.feedback-action-hint');
+    if (hint) hint.hidden = false;
+    window.bankUI?.renderProgress();
+  }
+}
+
 function setSelectedChoice(group, idx, letter) {
+  if (questionAnswers[idx] !== letter) invalidateQuestionGrade(idx);
   questionAnswers[idx] = letter;
   group.querySelectorAll(".question-choice-btn, .choice-answer-btn").forEach((item) => {
     const selected = item.dataset.choice === letter || item.textContent.trim() === letter;
@@ -1763,10 +1691,10 @@ function fillScenarioModalFromState(idx) {
   if (!modalQuestion || !answerInput || !resultBox || !explainBox) return;
 
   const q = scenarioQuestionTexts[idx] || "";
-  window.mathUI.setText(modalQuestion, q || t("scenario_not_ready"));
+  window.mathUI.setText(modalQuestion, window.mathUI.questionText(q) || t("scenario_not_ready"));
 
   answerInput.value = scenarioAnswers[idx] || "";
-  window.mathUI.setText(resultBox, scenarioEvaluations[idx] || "");
+  renderFeedbackText(resultBox, scenarioEvaluations[idx]);
 
   const explainText = scenarioExplainText[idx] || "";
   window.mathUI.setText(explainBox, explainText);
@@ -1806,7 +1734,7 @@ function updateScenarioButtonsState(idx) {
     scenarioQaInput.disabled = disabled;
     scenarioQaInput.placeholder = disabled
       ? t("scenario_modal_need_submit")
-      :" You may ask further questions about this topic.";
+      : (currentLang === "zh" ? "输入你想追问的问题…" : "Type your question here...");
   }
   if (scenarioQaBtn) {
     scenarioQaBtn.disabled = disabled;
@@ -1848,12 +1776,22 @@ async function gradeQuestion(idx, submitBtn, resultBox) {
   if (!questionList || !questionList[idx]) return;
 
   const questionText = questionList[idx];
+  const requestBank = window.bankUI?.activeID;
+  const practiceRoundId = window.bankUI?.practiceRoundId;
+  const hadRoundFeedback = hasShownRoundFeedback;
   const answerText = (questionAnswers[idx] || "").trim();
 
   if (!answerText) {
     alert(t("please_input_answer"));
     return;
   }
+
+  answeredFlags[idx] = false;
+  questionGrades[idx] = null;
+  questionEvaluations[idx] = '';
+  hasShownRoundFeedback = false;
+  showCompletionOverview = false;
+  window.bankUI?.scheduleSave(true);
 
   const questionType = inferQuestionType(questionText);
 
@@ -1867,19 +1805,21 @@ async function gradeQuestion(idx, submitBtn, resultBox) {
   if (submitBtn) {
     submitBtn.disabled = true;
     oldLabel = submitBtn.innerText;
-    submitBtn.innerText = "Grading...";
+    submitBtn.innerText = t("grading");
+    submitBtn.setAttribute("aria-busy", "true");
   }
   if (resultBox) {
     resultBox.innerText = "";
   }
 
   try {
-    const res = await fetch("/api/grade", {
+    const res = await fetch(practiceRoundId ? `/api/practice/rounds/${practiceRoundId}/answers` : "/api/grade", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
+        index: idx,
         question: questionText,
         answer: answerText,
         question_type: questionType,
@@ -1888,9 +1828,22 @@ async function gradeQuestion(idx, submitBtn, resultBox) {
     });
 
     const data = await res.json();
+    if (window.bankUI?.activeID !== requestBank) return;
+    if ((questionAnswers[idx] || '').trim() !== answerText) {
+      if (resultBox) resultBox.textContent = currentLang === 'zh' ? '上一份提交已处理；当前输入已修改，请重新提交。' : 'Previous submission processed. Your input changed; submit the new answer.';
+      window.bankUI?.scheduleSave(true);
+      return;
+    }
+    if (data.ok && data.grade) {
+      questionGrades[idx] = data.grade;
+      if (!gradeForQuestion(idx)) throw new Error('Invalid structured grade');
+    }
+    if (data.ok && !data.grade && !/^Result:\s*(Correct|Partially correct|Incorrect)\s*$/i.test(String(data.result || '').split(/\r?\n/)[0])) {
+      throw new Error('Invalid grading response');
+    }
 
     if (data.ok) {
-      const feedback = data.result || "Grading completed.";
+      const feedback = data.result || (currentLang === "zh" ? "批改完成。" : "Grading completed.");
 
       // 1锔忊儯 淇濆瓨鎵规敼缁撴灉锛堝垏棰樺啀鍥炴潵杩樿兘鐪嬪埌锛?
       questionEvaluations[idx] = feedback;
@@ -1899,57 +1852,28 @@ async function gradeQuestion(idx, submitBtn, resultBox) {
         renderFeedbackText(resultBox, feedback);
       }
 
-      // 2锔忊儯 瑙ｆ瀽鈥滅粨鏋滐細姝ｇ‘ / 閮ㄥ垎姝ｇ‘ / 閿欒鈥?
-      const firstLine = String(feedback).split(/\r?\n/)[0] || "";
-      let verdict = "unknown";
-      if (firstLine.includes("Partially correct")) {
-        verdict = "partial";
-      } else if (firstLine.includes("Incorrect") || firstLine.includes("Not correct")|| firstLine.includes("Wrong")) {
-        verdict = "wrong";
-      } else if (firstLine.includes("Correct")) {
-        verdict = "correct";
-      }
-
-      // 3锔忊儯 濡傛灉鏄€滈敊璇鐩€濓紝璁板綍鍒?wrongQuestions锛堝彧璁颁竴娆★級
-      if (verdict === "wrong") {
-        if (!wrongQuestions) wrongQuestions = [];
-        const exists = wrongQuestions.some((item) => item.index === idx);
-        if (!exists) {
-          wrongQuestions.push({
-            index: idx,
-            question: questionText,
-            student_answer: answerText,
-            feedback: feedback,
-            question_type: questionType,
-          });
-        }
-      }
+      const verdict = gradeForQuestion(idx)?.verdict || "unknown";
+      wrongQuestions = buildFullRoundItems()
+        .filter(item => ['wrong','partial'].includes(item.verdict))
+        .map(item => ({...item, feedback:item.evaluation}));
 
       // 4锔忊儯 鏍囪璇ラ宸茬粡瀹屾垚鎵规敼锛堢敤浜庝竴杞瓟棰樼粺璁★級
       if (answeredFlags && answeredFlags.length > idx) {
         answeredFlags[idx] = true;
       }
+      if (data.reused && hadRoundFeedback) hasShownRoundFeedback = true;
 
-      // 5锔忊儯 鎵规敼瀹屾垚鍚庯紝绔嬪嵆瑙ｉ攣銆屾垜鐞嗚В浜?/ 鎴戞病鐞嗚В / 绮捐銆嶆寜閽?
-      const explainBtn = document.querySelector(".explain-btn");
-      const askAiBtn = document.querySelector(".ask-ai-btn");   // 馃啎 鏂板杩欎竴琛?
-
-      if (explainBtn) {
-          explainBtn.disabled = false;
-          explainBtn.title = "";
+      // A response may arrive after the learner has moved to another question.
+      if (idx === currentQuestionIndex && !showCompletionOverview) {
+        const visibleResult = document.querySelector(".grade-result");
+        if (visibleResult && visibleResult !== resultBox) renderFeedbackText(visibleResult, feedback);
+        document.querySelectorAll(".feedback-tools .explain-btn, .feedback-tools .ask-ai-btn").forEach(button => {
+          button.disabled = false;
+          button.title = "";
+        });
+        const feedbackHint = document.querySelector(".feedback-action-hint");
+        if (feedbackHint) feedbackHint.hidden = true;
       }
-      if (askAiBtn) {                       // 馃啎 鏂板杩欎竴娈?
-          askAiBtn.disabled = false;
-          askAiBtn.title = "";
-      }
-      const feedbackHint = document.querySelector(".feedback-action-hint");
-      if (feedbackHint) feedbackHint.hidden = true;
-
-
-      // 鈿狅笍 鍏抽敭锛氫笉鍐嶉噸鏂版覆鏌撴暣寮犻鐩崱鐗囷紝閬垮厤棰樼洰琚竻绌?
-      // renderQuestionCard();
-
-      // 7锔忊儯 妫€鏌ユ槸鍚﹀畬鎴愪竴杞瓟棰橈紝鐢ㄤ簬鐢熸垚涓€у寲鍙嶉 & 鎶樼嚎鍥?
       checkRoundAndRequestFeedback();
       if (isRoundComplete()) {
         showCompletionOverview = true;
@@ -1974,11 +1898,11 @@ async function gradeQuestion(idx, submitBtn, resultBox) {
   } finally {
     if (submitBtn) {
       submitBtn.disabled = false;
-      submitBtn.innerText = oldLabel || t("submit");
+      submitBtn.innerText = oldLabel || t("submit_answer");
+      submitBtn.removeAttribute("aria-busy");
     }
   }
 
-  updateScenarioEntry(idx);
   window.bankUI?.renderProgress();
   window.bankUI?.scheduleSave(true);
 }
@@ -1988,6 +1912,7 @@ async function gradeQuestion(idx, submitBtn, resultBox) {
 async function generateScenarioQuestion(idx, btn, force = false) {
   if (!questionList || !questionList[idx]) return;
 
+  const requestedQuestions = questionList;
   const questionText = questionList[idx];
   const ans = (questionAnswers[idx] || "").trim();
   const fb = questionEvaluations[idx] || "";
@@ -2006,6 +1931,7 @@ async function generateScenarioQuestion(idx, btn, force = false) {
   if (btn) {
     btn.disabled = true;
     var oldLabel = btn.innerText;
+    btn.setAttribute("aria-busy", "true");
     btn.innerText = t("generate_loading");
   }
 
@@ -2025,6 +1951,7 @@ async function generateScenarioQuestion(idx, btn, force = false) {
     });
 
     const data = await res.json();
+    if (questionList !== requestedQuestions) return;
     if (data.ok && data.scenario_question) {
       // 璁板綍杩欓亾棰樼殑鎯呮櫙棰樺共锛屽苟閲嶇疆鍏朵綔绛?鎵规敼
       scenarioQuestionTexts[idx] = data.scenario_question;
@@ -2038,22 +1965,22 @@ async function generateScenarioQuestion(idx, btn, force = false) {
       scenarioExplainText[idx] = "";
       scenarioQaHistory = [];
 
-      // 鐩存帴鎵撳紑鎯呮櫙杩佺Щ缁冧範寮圭獥
-      openScenarioModal(idx);
-
-      // 閲嶆柊娓叉煋褰撳墠棰樺崱锛屽睍绀烘儏鏅鍜屼綔绛斿尯鍩?
-      renderQuestionCard();
+      window.bankUI?.scheduleSave();
+      if (idx === currentQuestionIndex && !showCompletionOverview && !document.getElementById("bank-practice-view")?.hidden) {
+        openScenarioModal(idx);
+      }
     } else {
-      const msg = data.msg || (currentLang === "zh" ? "????????????????" : "Unable to generate the scenario question for now. Please try again later.");
+      const msg = data.msg || (currentLang === "zh" ? "类似题生成失败，请稍后重试。" : "Unable to generate the scenario question for now. Please try again later.");
       alert(msg);
     }
   } catch (e) {
     console.error(e);
-    alert((currentLang === "zh" ? "??????????????????????" : "A network or service error occurred while generating the scenario question. Please try again later."));
+    alert(t("request_failed"));
   } finally {
     if (btn) {
       btn.disabled = false;
       btn.innerText = oldLabel || t("scenario_generate");
+      btn.removeAttribute("aria-busy");
     }
   }
 }
@@ -2084,7 +2011,7 @@ async function gradeScenarioQuestion(idx, submitBtn, resultBox) {
   if (submitBtn) {
     submitBtn.disabled = true;
     var oldLabel = submitBtn.innerText;
-    submitBtn.innerText = "Grading...";
+    submitBtn.innerText = t("grading");
   }
   if (resultBox) {
     resultBox.innerText = "";
@@ -2109,13 +2036,13 @@ async function gradeScenarioQuestion(idx, submitBtn, resultBox) {
       // /api/grade 杩斿洖瀛楁鍚嶆槸 result锛岃繖閲屼繚鎸佷竴鑷?
       scenarioEvaluations[idx] = data.result;
       if (resultBox) {
-        window.mathUI.setText(resultBox, data.result);
+        renderFeedbackText(resultBox, data.result);
       }
 
       // 鉁?鎵规敼鎴愬姛鍚庯紝鎵嶅厑璁哥偣鍑烩€滄垜鐞嗚В浜?/ 鎴戜笉鐞嗚В / 鍐嶆潵涓€棰?/ AI 鎻愰棶鈥?
       updateScenarioButtonsState(idx);
     }else {
-      const msg = data.msg || "Unable to grade the scenario question for now.";
+      const msg = data.msg || t("grading_failed");
       if (resultBox) {
         resultBox.innerText = msg;
       } else {
@@ -2124,7 +2051,7 @@ async function gradeScenarioQuestion(idx, submitBtn, resultBox) {
     }
   } catch (e) {
     console.error(e);
-    const msg = (currentLang === "zh" ? "??????????????????????" : "Network or service error occurred while grading the scenario question. Please try again later.");
+    const msg = t("network_error_grade");
     if (resultBox) {
       resultBox.innerText = msg;
     } else {
@@ -2133,7 +2060,7 @@ async function gradeScenarioQuestion(idx, submitBtn, resultBox) {
   } finally {
     if (submitBtn) {
       submitBtn.disabled = false;
-      submitBtn.innerText = oldLabel || "Submit Scenario Answer";
+      submitBtn.innerText = oldLabel || t("submit_answer");
     }
   }
 }
@@ -2151,7 +2078,7 @@ function openExplainModal(idx, triggerBtn) {
   if (!modal || !questionEl || !contentEl) return;
 
   // 鏄剧ず褰撳墠棰樼洰
-  window.mathUI.setText(questionEl, questionList[idx] || "");
+  window.mathUI.setText(questionEl, window.mathUI.questionText(questionList[idx]));
   modal.classList.remove("hidden");
 
   // 濡傛灉宸茬粡鐢熸垚杩囩簿璁诧紝鐩存帴鐢ㄧ紦瀛?
@@ -2162,8 +2089,7 @@ function openExplainModal(idx, triggerBtn) {
   }
 
   // 杩樻病鐢熸垚杩囩簿璁诧紝鍏堟樉绀烘彁绀猴紝鍐嶅悜鍚庣璇锋眰
-  contentEl.innerText =
-    "正在生成这道题的详细讲解，请稍候...";
+  contentEl.innerText = currentLang === "zh" ? "正在生成这道题的详细讲解，请稍候…" : "Generating a detailed explanation…";
 
   generateExplainForQuestion(idx, contentEl, triggerBtn);
 }
@@ -2188,7 +2114,8 @@ async function generateExplainForQuestion(idx, contentEl, triggerBtn) {
   if (triggerBtn) {
     oldLabel = triggerBtn.innerText;
     triggerBtn.disabled = true;
-    triggerBtn.innerText = "Generating explanation...";
+    triggerBtn.setAttribute("aria-busy", "true");
+    triggerBtn.innerText = t("generate_loading");
   }
 
   try {
@@ -2209,7 +2136,7 @@ async function generateExplainForQuestion(idx, contentEl, triggerBtn) {
     const data = await res.json();
     if (data.ok) {
       const explanation =
-        data.explanation || "(Unable to generate explanation, please try again later.)";
+        data.explanation || t("explain_failed");
 
       // 璁板綍绮捐鐘舵€佷笌鏂囨湰锛屼究浜庡垏棰樺洖鏉ュ悗澶嶇敤
       questionExplainStage[idx] = 1;
@@ -2219,25 +2146,26 @@ async function generateExplainForQuestion(idx, contentEl, triggerBtn) {
         window.mathUI.setText(contentEl, explanation);
       }
     } else {
-      const msg = data.msg || "Failed to generate explanation, please try again.";
+      const msg = data.msg || t("explain_failed");
       if (contentEl) {
-        contentEl.innerText = "鉂?" + msg;
+        contentEl.innerText = msg;
       } else {
         alert(msg);
       }
     }
   } catch (e) {
     console.error(e);
-    const msg = "Network error. Unable to generate explanation, please try again.";
+    const msg = t("explain_failed");
     if (contentEl) {
-      contentEl.innerText = "鉂?" + msg;
+      contentEl.innerText = msg;
     } else {
       alert(msg);
     }
   } finally {
     if (triggerBtn) {
       triggerBtn.disabled = false;
-      triggerBtn.innerText = oldLabel || "Explain";
+      triggerBtn.innerText = oldLabel || t("detailed_explain");
+      triggerBtn.removeAttribute("aria-busy");
     }
   }
 }
@@ -2262,7 +2190,7 @@ async function handleAskAi(idx) {
     const qaTitleEl = qaPanel.querySelector(".qa-panel-title");
     const qaSubtitleEl = qaPanel.querySelector(".qa-panel-subtitle");
     if (qaTitleEl) {
-      qaTitleEl.innerText = currentLang === "zh" ? "Ask AI" : "Ask AI";
+      qaTitleEl.innerText = t("ask_ai");
     }
     if (qaSubtitleEl) {
       qaSubtitleEl.innerText = currentLang === "zh" ? "可以继续提问概念、解题思路或相关知识点。" : "Ask about concepts, reasoning steps, or related knowledge points.";
@@ -2272,7 +2200,7 @@ async function handleAskAi(idx) {
   if (qaWindow) {
     // 绗竴娆′娇鐢?Ask AI 鏃剁粰涓€鍙ュ紑鍦虹櫧
     if (!qaWindow.dataset.askAiInitialized) {
-      appendQaBubble("assistant", "What can I help you with?");
+      appendQaBubble("assistant", currentLang === "zh" ? "这道题的哪一步需要再讲讲？" : "What can I help you with?");
       qaWindow.dataset.askAiInitialized = "1";
     }
 
@@ -2280,7 +2208,7 @@ async function handleAskAi(idx) {
   }
 
   if (qaInput) {
-    qaInput.placeholder = "Type your question here...";
+    qaInput.placeholder = currentLang === "zh" ? "输入你想追问的问题…" : "Type your question here...";
     qaInput.focus();
   }
 }
@@ -2306,24 +2234,9 @@ async function openScenarioQa() {
   }
 
   if (qaWindow) {
-    // When opening for the first time, show one guidance message (same 7 short variations as main exam)
     if (!qaWindow.dataset.initialized) {
-      qaWindow.innerHTML = "";
-
-      const followupPrompts = [
-        "Which part is still unclear?",
-        "Do you have any unresolved questions?",
-        "Which knowledge point is not fully understood yet?",
-        "Any concepts still unclear from this topic?",
-        "Would you like clarification on anything?",
-        "Is there any unanswered question you'd like to raise?",
-        "Which part of the content is still confusing?"
-      ];
-
-      const randomPrompt =
-        followupPrompts[Math.floor(Math.random() * followupPrompts.length)];
-
-      appendScenarioQaBubble("assistant", randomPrompt);
+      qaWindow.replaceChildren();
+      appendScenarioQaBubble("assistant", t("qa_followup_prompt"));
       qaWindow.dataset.initialized = "1";
     }
 
@@ -2382,11 +2295,11 @@ if (isUserNoMoreQuestions) {
 
   const againBtn = document.createElement("button");
   againBtn.className = "qa-option-btn";
-  againBtn.innerText = "One more question";
+  againBtn.innerText = currentLang === "zh" ? "再来一题" : "One more question";
 
   const endBtn = document.createElement("button");
   endBtn.className = "qa-option-btn qa-option-btn-secondary";
-  endBtn.innerText = "Finish practice";
+  endBtn.innerText = currentLang === "zh" ? "结束练习" : "Finish practice";
 
   btnRow.appendChild(againBtn);
   btnRow.appendChild(endBtn);
@@ -2440,7 +2353,7 @@ try {
     const playfulEmojis = ["😊", "😎", "👍", "✨", "🤝", "🙂"];
     const randomEmoji =
       playfulEmojis[Math.floor(Math.random() * playfulEmojis.length)];
-    const followupText = `Any more questions regarding this topic? ${randomEmoji}`;
+    const followupText = t("qa_followup_prompt") + randomEmoji;
 
     appendScenarioQaBubble("assistant", followupText);
 
@@ -2450,12 +2363,12 @@ try {
   } else {
     appendScenarioQaBubble(
       "assistant",
-      "鈿狅笍 Request failed: " + (data.msg || (currentLang === "zh" ? "????" : "Unknown error"))
+      t("qa_error") + (data.msg || t("unknown_error"))
     );
   }
 } catch (err) {
   console.error(err);
-  appendScenarioQaBubble("assistant", "鈿狅笍 Request failed, please try again later.");
+  appendScenarioQaBubble("assistant", t("qa_request_failed"));
 } finally {
   setQaSendLoading(btn, false);
 }
@@ -2463,93 +2376,41 @@ try {
 
 // 猸?Check whether "all questions of this round have been answered" and request personalized feedback from backend
 function checkRoundAndRequestFeedback() {
-  if (!questionList || questionList.length === 0) return;
-  if (!answeredFlags || answeredFlags.length !== questionList.length) return;
-
-  const allAnswered = answeredFlags.every((v) => v);
-  if (!allAnswered || hasShownRoundFeedback) return;
-
-  hasShownRoundFeedback = true;
-
-  // 猸?1. 浠庡綋鍓嶅崟閫夋鎷块鍨嬶紙鏁磋疆缁熶竴绫诲瀷锛?
-  const typeInput = document.querySelector(
-    'input[name="question-type"]:checked'
-  );
-  const questionType = activeQuestionType || (typeInput ? typeInput.value : "short_answer");
-
-  // 猸?2. 鎶婃湰杞墍鏈夐鐩墦鍖呮垚 all_items
-  const allItems = questionList.map((q, idx) => {
-    const evalText = questionEvaluations[idx] || "";
-    const ansText = (questionAnswers[idx] || "").trim();
-
-    const firstLine = String(evalText).split(/\r?\n/)[0] || "";
-    let verdict = "unknown";
-    if (firstLine.includes("Partially correct")) {
-      verdict = "partial";
-    } else if (
-      firstLine.includes("Incorrect") ||
-      firstLine.includes("Not correct") ||
-      firstLine.includes("Wrong")
-    ) {
-      verdict = "wrong";
-    } else if (firstLine.includes("Correct")) {
-      verdict = "correct";
-    }
-
-    return {
-      index: idx,
-      question: q,
-      student_answer: ansText,
-      evaluation: evalText,
-      verdict: verdict,
-      question_type: inferQuestionType(q),
-    };
-  });
-
+  if (!questionList.length || answeredFlags.length !== questionList.length ||
+      !answeredFlags.every(Boolean) || hasShownRoundFeedback) return;
   const roundScore = computeRoundScoreFromEvaluations();
-  if (typeof roundScore === "number") {
+  if (typeof roundScore !== 'number') return;
+  hasShownRoundFeedback = true;
+  const round = window.bankUI?.practiceRoundId;
+  const bank = window.bankUI?.activeID;
+  const submitted = JSON.stringify(questionAnswers);
+  const stillCurrent = () => bank === window.bankUI?.activeID &&
+    round === window.bankUI?.practiceRoundId && submitted === JSON.stringify(questionAnswers);
+  showExamFeedback(currentLang === 'zh' ? '正在整理本轮作答与薄弱点…' : 'Reviewing your answers…');
+  fetch('/api/exam_feedback', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({practice_round_id: round, wrong_items: wrongQuestions,
+      all_items: buildFullRoundItems(), round_score: roundScore})
+  }).then(async res => {
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.msg || 'Feedback unavailable');
+    if (!stillCurrent()) return;
+    if (data.round_id) currentRoundId = data.round_id;
     scoreHistory.push(roundScore);
-    saveScoreHistory();
-    renderScoreChart();
-  }
-
-  const feedbackBox = document.getElementById("exam-feedback");
-  if (feedbackBox) {
-    window.mathUI.setText(feedbackBox, wrongQuestions && wrongQuestions.length > 0
-      ? "正在根据错题生成个性化反馈，请稍候..."
-      : "All answers in this round are correct. Saving your practice history...");
-  }
-
-    fetch("/api/exam_feedback", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      wrong_items: wrongQuestions,
-      all_items: allItems,       // 猸?鏂板锛氭湰杞墍鏈夐鐩?
-      round_score: roundScore,   // 猸?鏂板锛氭湰杞緱鍒?
-    }),
-  })
-
-    .then((res) => res.json())
-    .then((data) => {
-      if (data.ok && data.round_id) {
-        currentRoundId = data.round_id;
-      }
-      if (data.ok && data.feedback) {
-        showExamFeedback(data.feedback);
-      } else if (data.ok && (!wrongQuestions || wrongQuestions.length === 0)) {
-        showExamFeedback("All answers in this round are correct. No weak knowledge points detected. Keep going!");
-      } else {
-        const msg = data.msg || "Unable to generate personalized feedback temporarily.";
-        showExamFeedback(msg);
-      }
-    })
-    .catch((err) => {
-      console.error(err);
-      showExamFeedback((currentLang === "zh" ? "????????????????" : "An error occurred while generating feedback. Please try again later."));
-    });
+    saveScoreHistory(); renderScoreChart();
+    showExamFeedback(data.feedback || (currentLang === 'zh' ? '本轮练习已完成。' : 'Practice completed.'));
+  }).catch(() => {
+    if (!stillCurrent()) return;
+    hasShownRoundFeedback = false;
+    showExamFeedback(currentLang === 'zh' ? '反馈暂时无法生成，评分已保留。' : 'Feedback unavailable. Your grades are saved.');
+    const box = document.getElementById('exam-feedback');
+    if (box) {
+      const retry = document.createElement('button');
+      retry.type = 'button'; retry.textContent = currentLang === 'zh' ? '重试生成反馈' : 'Retry feedback';
+      retry.addEventListener('click', checkRoundAndRequestFeedback, {once: true});
+      box.append(document.createElement('br'), retry);
+    }
+  });
 }
 
 // 猸?Display personalized feedback on the page
@@ -2562,9 +2423,10 @@ function showExamFeedback(text) {
 }
 
 
-function setQuestions(rawText) {
-  questionList = parseQuestionsFromText(rawText);
+function setQuestions(rawText, canonical = null) {
+  questionList = Array.isArray(canonical) ? canonical.slice() : parseQuestionsFromText(rawText);
   questionAnswers = new Array(questionList.length).fill("");
+  questionGrades = new Array(questionList.length).fill(null);
   questionEvaluations = new Array(questionList.length).fill("");  // Initialize evaluation result
   questionExplainStage = new Array(questionList.length).fill(0);
   questionExplainText = new Array(questionList.length).fill("");
@@ -2586,7 +2448,7 @@ function setQuestions(rawText) {
   // Reset personalized feedback display area
   const feedbackBox = document.getElementById("exam-feedback");
   if (feedbackBox) {
-    window.mathUI.setText(feedbackBox, "After completing all questions, I will tell you which knowledge points need improvement.");
+    window.mathUI.setText(feedbackBox, t("feedback_default"));
   }
 
   renderQuestionCard();
@@ -2719,7 +2581,7 @@ async function deleteMaterialFile(name) {
 
     if (!data.ok) {
       // Backend failure fallback 鈥?UI will NOT revert
-      alert(t("delete_failed") +  + (data.msg || (currentLang === "zh" ? "????" : "Unknown error")));
+      alert(t("delete_failed") + (data.msg || t("unknown_error")));
     }
   } catch (e) {
     console.error("Failed to delete file:", e);
@@ -2811,6 +2673,13 @@ function selectPastExamTemplate(source) {
   updatePastExamTemplateUi();
 }
 
+function translatePastExamMeta(row, item) {
+  const type = String(item.question_type || "").toLowerCase().replace(/[ -]+/g, "_");
+  const label = ["short_answer", "fill_blank", "multiple_choice"].includes(type) ? t(type) : item.question_type;
+  row.querySelector("span").textContent = [item.year, item.paper, label].filter(Boolean).join(" · ") || t("no_metadata");
+  row.querySelector("button").textContent = t("delete_btn");
+}
+
 // Render pastExamQuestions into the right-side list (each question includes a checkbox)
 function renderPastExamList() {
   const container = document.getElementById("previous-files-list");
@@ -2854,7 +2723,7 @@ function renderPastExamList() {
 
     const textDiv = document.createElement("div");
     textDiv.className = "exam-db-text";
-    window.mathUI.setText(textDiv, item.question || "");
+    window.mathUI.setText(textDiv, window.mathUI.questionText(item.question));
 
     headerRow.appendChild(checkbox);
     headerRow.appendChild(textDiv);
@@ -2864,22 +2733,16 @@ function renderPastExamList() {
     metaLine.className = "exam-db-meta-line";
 
     const metaSpan = document.createElement("span");
-    const pieces = [];
-    if (item.year) pieces.push(item.year);
-    if (item.paper) pieces.push(item.paper);
-    if (item.question_type) pieces.push(item.question_type);
-    metaSpan.textContent = pieces.join(" 路 ") || t("no_metadata");
-
     const delBtn = document.createElement("button");
     delBtn.className = "exam-db-delete-btn";
     delBtn.type = "button";
-    delBtn.textContent = t("delete_btn");
     delBtn.addEventListener("click", () => {
       deletePastExamQuestion(item.id, item.question);
     });
 
     metaLine.appendChild(metaSpan);
     metaLine.appendChild(delBtn);
+    translatePastExamMeta(metaLine, item);
 
     row.appendChild(headerRow);
     row.appendChild(metaLine);
@@ -2891,7 +2754,7 @@ function renderPastExamList() {
 
 // Call /api/past_exam/delete to delete a specific question
 async function deletePastExamQuestion(id, questionText) {
-  if (!confirm("Are you sure you want to delete this question from the past exam library?")) {
+  if (!confirm(currentLang === "zh" ? "确定从模拟题库删除这道题吗？" : "Delete this question from the model question bank?")) {
     return;
   }
 
@@ -2918,7 +2781,7 @@ async function deletePastExamQuestion(id, questionText) {
         renderPastExamList();
       }
     } else {
-      alert(t("delete_failed") +  + (data.msg || (currentLang === "zh" ? "????" : "Unknown error")));
+      alert(t("delete_failed") + (data.msg || t("unknown_error")));
     }
   } catch (e) {
     console.error(e);
@@ -3204,7 +3067,7 @@ async function postAuth(url, body = {}) {
   });
   const data = await res.json();
   if (!data.ok) {
-    throw new Error(window.recoveryUI?.errorText(data.code, data.msg) || data.msg || "Authentication failed.");
+    throw new Error(window.recoveryUI?.errorText(data.code, data.msg) || data.msg || (currentLang === "zh" ? "身份验证失败。" : "Authentication failed."));
   }
   return data;
 }
@@ -3235,7 +3098,7 @@ function bindAuthUi() {
           username: document.getElementById("login-username").value,
           password: document.getElementById("login-password").value,
         });
-        setAuthMessage("login-message", "Signed in successfully.", true);
+        setAuthMessage("login-message", currentLang === "zh" ? "登录成功。" : "Signed in successfully.", true);
         showApp(data.username, data.role);
       } catch (err) {
         setAuthMessage("login-message", err.message);
@@ -3262,7 +3125,7 @@ function bindAuthUi() {
           password: document.getElementById("register-password").value,
           confirm_password: document.getElementById("register-confirm").value,
         });
-        setAuthMessage("register-message", "Account created.", true);
+        setAuthMessage("register-message", currentLang === "zh" ? "注册成功。" : "Account created.", true);
         showApp(data.username, data.role);
       } catch (err) {
         setAuthMessage("register-message", err.message);

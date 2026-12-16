@@ -50,6 +50,11 @@ def banks():
     return jsonify(ok=True, banks=bank_store.list(session.get("auth_user_id", "Guest")), limit=10)
 
 
+@app.route("/api/practice/banks/<bank_id>")
+def legacy_practice(bank_id):
+    return jsonify(ok=True, practice=None)
+
+
 @app.route("/api/question_sets/<bank_id>/progress", methods=["PUT"])
 def progress(bank_id):
     data = request.get_json()

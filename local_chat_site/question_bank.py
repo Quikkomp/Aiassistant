@@ -4,6 +4,7 @@ import json
 import re
 import sqlite3
 import uuid
+import time
 from datetime import datetime, timezone
 from contextlib import contextmanager
 
@@ -26,6 +27,7 @@ class BankStore:
     def __init__(self, path):
         self.path = path
         with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS question_sets (
                 id TEXT PRIMARY KEY, user_id TEXT NOT NULL, title TEXT NOT NULL,
                 status TEXT NOT NULL, created_at TEXT NOT NULL, reply TEXT NOT NULL DEFAULT '',
@@ -33,6 +35,8 @@ class BankStore:
                 progress TEXT NOT NULL DEFAULT '{}', version INTEGER NOT NULL DEFAULT 0
             )""")
             db.execute("CREATE INDEX IF NOT EXISTS question_sets_user ON question_sets(user_id, created_at)")
+            if "paper_json" not in {row[1] for row in db.execute("PRAGMA table_info(question_sets)")}:
+                db.execute("ALTER TABLE question_sets ADD COLUMN paper_json TEXT NOT NULL DEFAULT '[]'")
 
     @contextmanager
     def connect(self):
@@ -54,6 +58,7 @@ class BankStore:
         result = dict(row)
         for key in ("questions", "settings", "progress"):
             result[key] = json.loads(result[key])
+        result["structured_questions"] = json.loads(result.pop("paper_json", "[]"))
         result.pop("user_id", None)
         return result
 
@@ -71,22 +76,27 @@ class BankStore:
         return bank_id
 
     def finish(self, bank_id, user_id, reply):
-        questions = split_questions(reply)
+        questions = getattr(reply, "question_texts", None) or split_questions(reply)
         if len(questions) > 50:
             raise ValueError("单组最多 50 道题，请缩小数量后重新生成。")
         with self.connect() as db:
-            db.execute("UPDATE question_sets SET status='ready',reply=?,questions=? WHERE id=? AND user_id=? AND status='pending'",
-                       (reply, json.dumps(questions, ensure_ascii=False), bank_id, user_id))
+            db.execute("UPDATE question_sets SET status='ready',reply=?,questions=?,paper_json=? WHERE id=? AND user_id=? AND status='pending'",
+                       (str(reply), json.dumps(questions, ensure_ascii=False),
+                        json.dumps(getattr(reply, "records", []), ensure_ascii=False), bank_id, user_id))
             row = db.execute("SELECT * FROM question_sets WHERE id=? AND user_id=?", (bank_id, user_id)).fetchone()
         if row is None:
             raise ValueError("题组保存失败，请重试。")
-        return self.decode(row)
+        result = self.decode(row)
+        from practice_store import PracticeStore
+        result["practice_round_id"] = PracticeStore(self).ensure(bank_id, user_id)["round_id"]
+        return result
 
     def delete(self, bank_id, user_id):
         with self.connect() as db:
             return db.execute("DELETE FROM question_sets WHERE id=? AND user_id=?", (bank_id, user_id)).rowcount > 0
 
     def save_progress(self, bank_id, user_id, progress, version):
+        progress = {**progress, "_server_saved_at": time.time()}
         with self.connect() as db:
             updated = db.execute("UPDATE question_sets SET progress=?,version=version+1 WHERE id=? AND user_id=? AND status='ready' AND version=?",
                                  (json.dumps(progress, ensure_ascii=False), bank_id, user_id, version)).rowcount
