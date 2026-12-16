@@ -96,7 +96,7 @@ const server = http.createServer(async (req, res) => {
     await page.goto(base);
     await page.locator('#create-bank-btn').waitFor();
     assert.equal(await page.locator('#bank-library-view').isVisible(), true);
-    assert.equal(await page.locator('.bank-navigation .bank-nav-icon').count(),4);
+    assert.equal(await page.locator('.bank-navigation .bank-nav-icon').count(),5);
     assert.ok(await page.locator('.bank-navigation .bank-nav-icon').evaluateAll(icons=>icons.every(icon=>icon.tagName.toLowerCase()==='svg'&&icon.getAttribute('aria-hidden')==='true'&&icon.getAttribute('focusable')==='false'&&getComputedStyle(icon).width==='22px'&&getComputedStyle(icon).height==='22px')));
     assert.equal(await page.locator('#nav-library .bank-nav-icon').evaluate(icon=>getComputedStyle(icon).color),'rgb(65, 109, 245)');
     assert.equal(await page.locator('.bank-navigation a[href="/profile"]').count(), 0);
@@ -110,7 +110,7 @@ const server = http.createServer(async (req, res) => {
     assert.equal(await page.locator('#create-bank-dialog').isVisible(), true);
     assert.equal(await page.locator('#creator-details').getAttribute('open'), null);
     assert.equal(await page.locator('.creator-composer > .creator-suggestions [data-prompt-example]').count(), 4);
-    assert.deepEqual(await page.locator('.bank-navigation button').evaluateAll(nodes=>nodes.map(n=>n.id)), ['nav-library','nav-practice','nav-exams','nav-groups']);
+    assert.deepEqual(await page.locator('.bank-navigation button').evaluateAll(nodes=>nodes.map(n=>n.id)), ['nav-library','nav-practice','nav-templates','nav-exams','nav-groups']);
     assert.ok(await page.locator('.bank-sidebar-bottom > p').evaluate(e=>getComputedStyle(e).whiteSpace==='nowrap'&&e.scrollWidth<=e.clientWidth));
     assert.ok(await page.locator('#creator-details').evaluate(e=>e.compareDocumentPosition(document.querySelector('.creator-resources'))&Node.DOCUMENT_POSITION_FOLLOWING));
     assert.equal(await page.locator('#import-url-btn [data-bank-i18n]').innerText(),'上传 URL');

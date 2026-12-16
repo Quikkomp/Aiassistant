@@ -1,5 +1,7 @@
 """Isolated examination API; the existing personal-practice API remains unchanged."""
 import os
+import secrets
+import paper_templates
 from io import BytesIO
 from urllib.parse import urlparse
 from flask import Blueprint, jsonify, request, session, render_template, send_file, current_app
@@ -8,7 +10,7 @@ from exam_ai import ExamAI
 from account_access import is_teacher, require_teacher
 
 
-def make_exam_blueprint(store, bank_store, agent_factory, ai=None):
+def make_exam_blueprint(store, bank_store, agent_factory, ai=None, material_files=lambda: []):
     bp = Blueprint("exams", __name__)
     ai = ai or ExamAI(agent_factory)
 
@@ -29,6 +31,8 @@ def make_exam_blueprint(store, bank_store, agent_factory, ai=None):
 
     def teacher_packet(exam):
         result = {k: exam[k] for k in ("id", "title", "description", "status", "questions", "version")}
+        if "paper_template" in exam["settings"]:
+            result["paper_template"] = exam["settings"]["paper_template"]
         if exam["token"]:
             result["share_url"] = share_url(exam)
         return result
@@ -39,7 +43,8 @@ def make_exam_blueprint(store, bank_store, agent_factory, ai=None):
             return None
         if not session.get("auth_user_id"):
             return jsonify(ok=False, msg="请先登录账号，考试不支持游客作答。"), 401
-        if request.endpoint in {'exams.create', 'exams.draft', 'exams.prepare', 'exams.publish',
+        if request.endpoint in {'exams.templates', 'exams.generate_template', 'exams.save_template',
+                                'exams.create', 'exams.draft', 'exams.prepare', 'exams.publish',
                                 'exams.close', 'exams.submissions', 'exams.analytics', 'exams.qr', 'exams.review'}:
             require_teacher()
         if request.method not in {"GET", "HEAD"}:
@@ -67,6 +72,40 @@ def make_exam_blueprint(store, bank_store, agent_factory, ai=None):
         if not is_teacher():
             catalog['owned'] = []
         return jsonify(ok=True, role=session.get('auth_role'), **catalog)
+
+    @bp.get('/api/paper_templates')
+    def templates():
+        return jsonify(ok=True, templates=[paper_templates.plan(grade, subject)
+                       for grade in range(1, 13) for subject in paper_templates.SUBJECTS],
+                       files=sorted(os.path.basename(path) for path in material_files()))
+
+    def template_request():
+        data = body()
+        plan = paper_templates.plan(data.get('grade'), data.get('subject'))
+        docs = paper_templates.selected_files(data.get('selected_docs', []), material_files)
+        return data, plan, docs
+
+    @bp.post('/api/paper_templates/generate')
+    def generate_template():
+        data, plan, docs = template_request()
+        bank = None
+        if data.get('bank_id') is not None:
+            bank_id = text(data['bank_id'], 120, True)
+            bank = next((b for b in bank_store.list(user()) if b['id'] == bank_id), None)
+            if not bank:
+                raise ExamError('题库不存在或无权访问。', 404)
+        return jsonify(ok=True, questions=paper_templates.generate(plan, data, agent_factory, docs, bank))
+
+    @bp.post('/api/paper_templates/drafts')
+    def save_template():
+        data, plan, docs = template_request()
+        questions = paper_templates.validate_paper(plan, data.get('questions'))
+        title = text(data.get('title'), 100, True)
+        settings = {'selected_docs': docs, 'paper_template': plan}
+        description = f"建议用时 {plan['minutes']} 分钟 · 满分 {plan['total']} 分"
+        exam = store.create_draft(user(), session.get('username', ''), 'template:' + secrets.token_hex(16),
+                                  title, questions, settings, description)
+        return jsonify(ok=True, exam=teacher_packet(exam))
 
     @bp.route('/api/exams/<exam_id>/submissions/<attempt_id>')
     def review(exam_id, attempt_id):

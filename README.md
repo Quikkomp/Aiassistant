@@ -35,6 +35,17 @@ Open **小组 / Groups** in the sidebar. Teacher accounts can create groups and 
 - Startup creates `account_roles` in the existing account database (MySQL or SQLite), without replacing accounts or passwords. Pre-upgrade accounts retain teacher capabilities to preserve their existing exams/groups. New accounts default to student if an older API client omits the role. Role changes are not exposed through the client. Back up both account and exam databases before deployment; restart the app to apply the migration.
 - The chooser uses short card-expansion transitions and diagonal background trails that extend near the pointer. Touch devices and reduced-motion preferences keep effects minimal. `tests/roles_browser.cjs` uses temporary accounts, mock AI and no real email; `tests/test_account_roles.py` covers role persistence, legacy migration and authorization.
 
+## Regional paper templates
+
+Teachers can open **模板 / Templates** or **考试 → 从模板组卷**. The gallery has one reference per grade and subject for grades 1–12 in Chinese, mathematics and English. The 36 references are distributed across Jiangsu, Zhejiang and Shanghai. Use the grade, subject and region filters, or search by topic and location.
+
+- Select a paper to compare its source outline with the editable plan. **查看原卷** opens the third-party source in another tab. Some providers limit the preview or download. No external page is fetched during generation.
+- Select **用此模板组卷**. Supply topics, choose indexed materials or use a personal question set. Direct insertion matches question types only. Review the relevance of each item. The Grade 3 Chinese plan also has two optional original sample papers.
+- AI generation runs in reviewed batches. If filling empty positions fails partway, completed batches remain in the open editor. Switching templates keeps work in the current page. Save the complete paper as an exam draft before refreshing or leaving the site.
+- Use **打印 / PDF** for a student copy. For an online exam, review answers and criteria in the exam editor before publishing.
+
+`local_chat_site/regional_papers.py` stores the links, source summaries and adapted layouts. Timing and marks are suggested values. Some tasks are grouped, audio and illustration prompts use text, and multi-select questions use written judgments. The server derives the initial marks and section order from the selected plan. Saved drafts include a snapshot to preserve the layout.
+
 ## Group workflow
 
 1. Create a group and invite registered users with its link or QR code. Joining requires sign-in and explicit confirmation. Owners can renew invites to invalidate old links.

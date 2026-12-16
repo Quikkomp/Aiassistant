@@ -1396,7 +1396,7 @@ practice_store = PracticeStore(bank_store)
 app.register_blueprint(make_practice_blueprint(practice_store, get_rag_agent_for_current_user, get_current_user_id))
 app.register_blueprint(make_exam_blueprint(
     exam_store,
-    bank_store, get_rag_agent_for_current_user,
+    bank_store, get_rag_agent_for_current_user, material_files=get_material_files,
 ))
 app.register_blueprint(make_group_blueprint(GroupStore(exam_store)))
 

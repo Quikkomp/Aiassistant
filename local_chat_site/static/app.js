@@ -550,6 +550,7 @@ function setLanguage(lang) {
   window.bankUI?.translate();
   window.examUI?.translate();
   window.groupUI?.translate();
+  window.templateUI?.translate();
 }
 
 // ===== Workspace theme controls =====
@@ -3042,6 +3043,7 @@ function showApp(username, role) {
 }
 
 function showAuth() {
+  window.templateUI?.reset();
   const authScreen = document.getElementById("auth-screen");
   const page = document.querySelector(".page");
   const accountChip = document.getElementById("account-chip");

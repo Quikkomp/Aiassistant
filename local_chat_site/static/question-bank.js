@@ -188,6 +188,7 @@
     } catch (err) { if (epoch === resetEpoch) say(err.message, true, "bank-page-message"); }
   }
   function showLibrary() {
+    window.templateUI?.leave();
     openEpoch += 1;
     window.groupUI?.leave();
     window.examUI?.leave();
@@ -205,6 +206,7 @@
     document.querySelectorAll(".material-checkbox").forEach(cb => { cb.checked = selected.includes(cb.value); });
   }
   async function openBank(bank) {
+    window.templateUI?.leave();
     const epoch = ++openEpoch;
     window.groupUI?.leave();
     window.examUI?.leave();
@@ -358,6 +360,7 @@
     updateGenerateAvailability(); $("user-input").focus();
   }
   const ui = window.bankUI = {
+    leave() { openEpoch += 1; scheduleSave(true); },
     get activeID() { return activeBank?.id; },
     get practiceRoundId() { return practiceRoundId; },
     busy: false, message: say, translate, renderProgress, scheduleSave, restoreMaterialSelection, updateGenerateAvailability,
@@ -383,6 +386,7 @@
     reset() {
       openEpoch += 1;
       window.groupUI?.reset();
+      window.templateUI?.reset();
       window.examUI?.reset();
       resetEpoch += 1; clearTimeout(timer); activeBank = null; practiceRoundId = null; banks = [];
       sourceAbort?.abort(); sourceAbort=null; sourceBusy=false;

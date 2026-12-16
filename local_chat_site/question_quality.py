@@ -159,7 +159,7 @@ def _review_issues(content, count):
         raise QuestionQualityError("审题结果格式无效，无法确认题目质量；未保存题目，请重试。") from None
 
 
-def generate_reviewed_questions(client, messages, review_scope, *, structured=False):
+def generate_reviewed_questions(client, messages, review_scope, *, structured=False, expected_types=None):
     """Only return a fully reviewed draft. Never return the last failed draft."""
     from learning_contracts import PAPER_INSTRUCTION, parse_paper
     deadline = time.monotonic() + TIME_BUDGET
@@ -185,6 +185,9 @@ def generate_reviewed_questions(client, messages, review_scope, *, structured=Fa
         else:
             draft = raw
         questions, rejected = structural_issues(draft)
+        if expected_types is not None and [q["type"] for q in draft.records] != expected_types:
+            rejected.append({"index": 0, "issues": ["wrong_type"],
+                             "reason": "Return exactly one question per slot in this order: " + ", ".join(expected_types)})
         if structured and len(questions) != len(draft.records):
             rejected.append({"index": 0, "issues": ["invalid_format"], "reason": "题干包含多余的题号。"})
         if not rejected:

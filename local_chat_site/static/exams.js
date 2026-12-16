@@ -12,7 +12,7 @@
     back:['← 返回考试','← Back to exams'], question:['题目','Question'], answer:['参考答案','Reference answer'], explanation:['解析','Explanation'], rubric:['评分要点','Marking criteria'], knowledge:['知识点','Knowledge point'],
     type:['题型','Type'], points:['分值','Points'], fill_blank:['填空题','Fill in the blank'], multiple_choice:['选择题','Multiple choice'], short_answer:['简答题','Short answer'],
     ai:['AI 补全当前题','AI draft for this question'], aiAll:['AI 补全缺失答案','AI draft missing answers'], saved:['草稿已保存。','Draft saved.'], ready:['已填写','Ready'], missing:['待完善','Incomplete'],
-    teacherNote:['默认总分 100 分，可调整每题分值。AI 答案仅为草稿，请审核题干、答案、解析与评分要点；发布后该版本不可修改。','Default total: 100 points. Adjust marks as needed. Review AI-drafted questions, answers, explanations and criteria before publishing. Published versions are immutable.'],
+    teacherNote:['请审核题干、答案、解析与评分要点。发布后该版本不可修改。','Review questions, answers, explanations and marking criteria. Published versions are immutable.'],
     draft:['草稿','Draft'], closed:['已关闭','Closed'], active:['进行中','In progress'], completed:['已完成','Completed'], pubStatus:['已发布','Published'],
     share:['分享考试','Share exam'], copy:['复制链接','Copy link'], copied:['链接已复制。','Link copied.'], manualCopy:['无法自动复制，请选中链接手动复制。','Select the link and copy it manually.'], close:['关闭','Close'], closeExam:['停止新生加入','Stop new attempts'], closeConfirm:['关闭后不能再开始新的作答，已开始的学生仍可继续。确认关闭？','New attempts will be stopped. Existing students can continue. Close this exam?'],
     review:['我已审核所有题目的答案、解析和评分要点。','I have reviewed every answer, explanation and marking criterion.'], confirmPublish:['确认发布','Confirm publication'], qrNote:['学生扫码或打开链接后登录即可参加。跨设备访问需要网站部署在可访问的地址，不能分享 localhost 链接。','Students scan or open this link and sign in. For other devices, deploy on a reachable host; localhost links cannot be shared.'],
@@ -72,6 +72,7 @@
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches) $('exam-content').animate([{opacity:.55,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0px)'}],{duration:180,easing:'ease-out'});
   }
   function enter() {
+    window.templateUI?.leave();
     epoch++;
     lastContentKey='';
     window.groupUI?.leave();
@@ -121,6 +122,7 @@
     const rows=tab==='banks'?banks:tab==='published'?catalog.owned:catalog.joined;
     const catalogSubtitle=teacher()?(zh()?'从题库创建考试，管理班级并查看学生成绩与答卷。':'Create exams, manage classes and review student work.'):(zh()?'参加老师发布的考试，回顾自己的作答与 AI 学习建议。':'Take assigned exams and review your answers and AI guidance.');
     const catalogActions=teacher()?[button(zh()?'查看班级':'My classes',()=>$('nav-groups').click())]:[button(t('join'),openJoin,true)];
+    if (teacher()) catalogActions.push(button(zh()?'从模板组卷':'Use a template',()=>$('nav-templates').click(),true));
     if(tab==='published') {
       const list=node('div','',{class:'exam-owned-list',role:'tabpanel'});
       rows.forEach(row=>list.append(ownedExamRow(row)));
@@ -218,13 +220,18 @@
     } finally {if(stamp===epoch)renderEditor();}
     message(zh()?'AI 草稿已保存，请审核后发布。':'AI draft saved. Review before publishing.');
   }
+  const draftTotal=()=>Number(draft.questions.reduce((sum,q)=>sum+q.points,0).toFixed(6));
+  const reviewNote=()=>t('total')+' '+draftTotal()+' · '+t('teacherNote');
   function renderEditor() {
     const editing=draft.status==='draft', q=draft.questions[index], layout=node('div','',{class:'exam-editor-layout'}), outline=card(); outline.classList.add('exam-outline');
     const actions=editing?[button(t('save'),async()=>{await saveDraft();renderEditor();message(t('saved'));}),button(t(groupContext?.publish?'groupPublish':'publish'),openPublish,true)]:[button(t('share'),showShare,true),button(t('analytics'),showStudents)];
     if(draft.status==='published') actions.push(button(t('closeExam'),async()=>{if(confirm(t('closeConfirm'))){draft=(await api(`/api/exams/${draft.id}/close`,{})).exam;renderEditor();message();}}));
     const meta=card();
+    if (draft.paper_template) actions.unshift(button(zh()?'打印试卷':'Print paper',()=>window.templateUI.printDraft(draft)));
     if(groupContext?.publish)meta.append(node('p',(zh()?'发布目标：':'Assign to: ')+groupContext.name,{class:'exam-notice'}));
-    meta.append(field(t('title'),draft.title,v=>draft.title=v,{disabled:!editing}),field(t('desc'),draft.description,v=>draft.description=v,{disabled:!editing}),node('p',t('teacherNote'),{class:'exam-subtle'}));
+    const description=field(t('desc'),draft.description,v=>draft.description=v,{disabled:!editing});
+    const note=node('p',reviewNote(),{class:'exam-subtle'});
+    meta.append(field(t('title'),draft.title,v=>draft.title=v,{disabled:!editing}),description,note);
     draft.questions.forEach((item,i)=>{
       const btn=node('button',`${t('question')} ${i+1}`,{type:'button',class:i===index?'selected':'','aria-current':i===index?'true':'false'});
       btn.append(node('small',t(item.answer&&item.explanation&&item.rubric?'ready':'missing'),{class:item.answer&&item.explanation&&item.rubric?'ready':''}));
@@ -237,7 +244,12 @@
     const row=node('div','',{class:'exam-fields-row'}), types=node('label',t('type'),{class:'exam-field'}), select=node('select'); select.disabled=!editing;
     for(const kind of ['fill_blank','multiple_choice','short_answer']) {const option=node('option',t(kind),{value:kind});option.selected=q.type===kind;select.append(option);}
     select.addEventListener('change',()=>q.type=select.value); types.append(select);
-    row.append(types,field(t('points'),q.points,v=>q.points=Number(v),{type:'number',disabled:!editing}));detail.append(row);
+    row.append(types,field(t('points'),q.points,v=>{
+      const auto=draft.paper_template && draft.description==='建议用时 '+draft.paper_template.minutes+' 分钟 · 满分 '+draftTotal()+' 分';
+      q.points=Number(v);
+      note.textContent=reviewNote();
+      if(auto)description.querySelector('input').value=draft.description='建议用时 '+draft.paper_template.minutes+' 分钟 · 满分 '+draftTotal()+' 分';
+    },{type:'number',disabled:!editing}));detail.append(row);
     for(const key of ['answer','explanation','rubric','knowledge']) detail.append(field(t(key),q[key],v=>q[key]=v,{tag:key==='knowledge'?'input':'textarea',disabled:!editing}));
     layout.append(outline,detail);
     content(button(t(groupContext?'groupBack':'back'),groupContext?()=>window.groupUI.open(groupContext.id):loadCatalog),heading(draft.title,t(editing?'draft':draft.status==='published'?'pubStatus':'closed'),actions),meta,layout);
@@ -263,7 +275,7 @@
       draft=(await api(`/api/exams/${draft.id}/publish`,{version:draft.version,reviewed:true})).exam;
       dialog.close();renderEditor();showShare();message();
     },true);
-    box.append(node('p',t('teacherNote'),{class:'exam-subtle'}),label,publish);
+    box.append(node('p',reviewNote(),{class:'exam-subtle'}),label,publish);
   }
   function showShare() {
     const box=modal(t('share')), img=node('img','',{class:'exam-qr',src:`/api/exams/${draft.id}/qr`,alt:zh()?'考试分享二维码':'Exam QR code'});
@@ -411,6 +423,7 @@
   }
   function render() {if(mode==='catalog')renderCatalog();else if(mode==='editor')renderEditor();else if(mode==='intro')renderIntro();else if(mode==='attempt')renderAttempt();else if(mode==='analytics')renderAnalytics();else if(mode==='review')renderReview();else renderResult();}
   window.examUI={
+    editTemplate(exam){enter();groupContext=null;draft=exam;index=0;mode='editor';renderEditor();message(t('saved'));},
     review(examId,attemptId,back){return run(async()=>{enter();await openReview(examId,attemptId,back);});},
     editBank(bankId,target){return run(async()=>{const data=await api('/api/exams',{bank_id:bankId});enter();groupContext=target;draft=data.exam;index=0;mode='editor';renderEditor();message();});},
     openOwned(id,target=null){return run(async()=>{const data=await api(`/api/exams/${id}`);enter();groupContext=target;draft=data.exam;index=0;mode='editor';renderEditor();message();});},

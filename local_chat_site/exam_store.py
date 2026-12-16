@@ -123,17 +123,20 @@ class ExamStore:
             questions.append({"text": raw, "type": match.group(1) if match else "short_answer",
                               "points": round(100 / len(bank["questions"]), 2) if i < len(bank["questions"]) - 1 else round(100 - round(100 / len(bank["questions"]), 2) * i, 2),
                               "answer": "", "explanation": "", "rubric": "", "knowledge": ""})
+        return self.create_draft(user, username, bank["id"], bank["title"], questions, bank.get("settings", {}))
+
+    def create_draft(self, user, username, bank_id, title, questions, settings, description=""):
         questions = clean_questions(questions)
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            existing = db.execute("SELECT id FROM exams WHERE owner=? AND bank_id=? AND status='draft'", (user, bank["id"])).fetchone()
+            existing = db.execute("SELECT id FROM exams WHERE owner=? AND bank_id=? AND status='draft'", (user, bank_id)).fetchone()
             if existing:
                 exam_id = existing["id"]
             else:
                 exam_id = secrets.token_hex(16)
-                db.execute("INSERT INTO exams(id,owner,owner_name,bank_id,title,questions,settings,created_at) VALUES(?,?,?,?,?,?,?,?)",
-                           (exam_id, user, username, bank["id"], bank["title"], json.dumps(questions, ensure_ascii=False),
-                            json.dumps(bank.get("settings", {}), ensure_ascii=False), now()))
+                db.execute("INSERT INTO exams(id,owner,owner_name,bank_id,title,questions,settings,created_at,description) VALUES(?,?,?,?,?,?,?,?,?)",
+                           (exam_id, user, username, bank_id, title, json.dumps(questions, ensure_ascii=False),
+                            json.dumps(settings, ensure_ascii=False), now(), description))
         return self.owned(exam_id, user)
 
     def save(self, exam_id, user, data):
