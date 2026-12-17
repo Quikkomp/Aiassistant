@@ -3,10 +3,19 @@ import os
 from flask import Blueprint, jsonify, request
 from learning_contracts import validate_grade, grade_text
 from practice_store import PracticeError
+from mistake_review import MistakeReview
 
 
 def make_practice_blueprint(store, agent_factory, user_factory):
     bp = Blueprint("practice", __name__)
+    review = MistakeReview(store)
+
+    def grade_personal(question, answer, settings):
+        result = dict(agent_factory().grade_answer(
+            question=question, student_answer=answer,
+            selected_docs=settings.get("selected_docs", []), include_review=True))
+        diagnosis = result.pop("diagnosis", None)
+        return validate_grade(result), diagnosis
 
     @bp.before_request
     def protect_origin():
@@ -38,10 +47,8 @@ def make_practice_blueprint(store, agent_factory, user_factory):
             grade = claim["cached"]
         else:
             try:
-                grade = validate_grade(agent_factory().grade_answer(
-                    question=claim["question"], student_answer=claim["answer"],
-                    selected_docs=claim["settings"].get("selected_docs", [])))
-                store.finish(identifier, user, idx, claim["token"], grade)
+                grade, diagnosis = grade_personal(claim["question"], claim["answer"], claim["settings"])
+                store.finish(identifier, user, idx, claim["token"], grade, diagnosis)
             except PracticeError:
                 raise
             except Exception:
@@ -49,5 +56,35 @@ def make_practice_blueprint(store, agent_factory, user_factory):
                 raise PracticeError("批改失败，已保留答案但未标记完成，请重试。", 502)
         return jsonify(ok=True, grade=grade, result=grade_text(grade), reused="cached" in claim,
                        practice=store.packet(identifier, user))
+
+    @bp.get("/api/practice/review")
+    def overview():
+        response = jsonify(ok=True, **review.overview(user_factory()))
+        response.cache_control.no_store = True
+        return response
+
+    @bp.get("/api/practice/review/<rid>/<int:idx>")
+    def detail(rid, idx):
+        response = jsonify(ok=True, **review.detail(user_factory(), rid, idx))
+        response.cache_control.no_store = True
+        return response
+
+    @bp.post("/api/practice/review/<rid>/<int:idx>/<action>")
+    def review_item(rid, idx, action):
+        user, data = user_factory(), request.get_json(silent=True)
+        if not isinstance(data, dict):
+            raise PracticeError("复习请求格式无效。")
+        if action == "notes":
+            review.annotate(user, rid, idx, data)
+            return jsonify(ok=True)
+        if action != "answers":
+            raise PracticeError("操作不存在。", 404)
+        try:
+            result = review.retry(user, rid, idx, data, grade_personal)
+        except PracticeError:
+            raise
+        except Exception:
+            raise PracticeError("复练批改失败，未计入记录，请稍后重试。", 502)
+        return jsonify(ok=True, **result)
 
     return bp

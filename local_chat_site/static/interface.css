@@ -1,0 +1,88 @@
+/* Shared visual hierarchy across the teaching and practice workspace. */
+.bank-app {
+  --canvas:#f3f5f9; --ink:#24334b; --muted:#617187; --rule:#dfe5ed;
+  --blue:#345bd5; --primary:#345bd5; --tint:#eaf0ff;
+  --sheet-shadow:0 4px 20px #24334b07;
+  font-family:Inter,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+body.dark-theme .bank-app {
+  --canvas:#111b2b; --paper:#1a273a; --ink:#e6edf7; --muted:#afbdd1;
+  --rule:#35465e; --blue:#a8c1ff; --primary:#476fe5; --tint:#253858;
+  --sheet-shadow:0 4px 20px #050b161a;
+}
+.bank-app .bank-main {max-width:1600px;margin-inline:auto;padding-top:32px}
+.bank-app .bank-sidebar {background:var(--paper)}
+.bank-app .bank-navigation {gap:6px;padding-top:12px}
+.bank-app .bank-nav {min-height:48px;color:var(--muted);border-radius:11px}
+.bank-app .bank-nav.active {box-shadow:inset 3px 0 var(--primary);background:var(--tint);color:var(--blue)}
+.bank-app .bank-nav small {background:var(--paper);color:var(--muted)}
+.bank-app .bank-brand {min-height:84px}
+.bank-app .topbar {min-height:68px;padding-block:13px}
+.bank-app .bank-sidebar-bottom p {color:var(--muted);border-color:var(--rule)}
+.bank-app .bank-profile-link {background:var(--canvas);border-color:var(--rule)}
+.bank-app :is(.bank-profile-label>span,.bank-profile-label #bank-profile-name) {color:var(--muted)}
+.bank-app :is(.bank-page-heading,.exam-heading,.pt-header) {margin-bottom:26px}
+.bank-app :is(.bank-page-heading h1,.exam-heading h1,#pt-heading) {font-size:clamp(24px,2vw,30px);font-weight:750;letter-spacing:-.035em;line-height:1.4}
+.bank-app :is(.bank-page-heading p,.exam-heading p,.exam-subtle,.group-detail-meta) {color:var(--muted);line-height:1.8}
+.bank-app :is(.exam-card,.exam-set,.exam-owned-row,.group-list-row,.group-exam-row) {
+  background:var(--paper);border:1px solid var(--rule);border-radius:16px;box-shadow:var(--sheet-shadow);color:var(--ink);
+}
+.bank-app :is(.exam-card h2,.group-list-row h2,.group-exam-row h2) {font-size:18px;letter-spacing:-.02em;color:var(--ink)}
+.bank-app :is(.exam-set small,.group-list-row p,.group-exam-row p,.group-exam-row small,.group-member-row small,.exam-owned-meta) {color:var(--muted)}
+.bank-app :is(.exam-owned-title,.group-member-row strong,.exam-owned-metric strong,.group-list-metrics strong) {color:var(--ink)}
+.bank-app :is(.exam-owned-head,.group-list-row,.group-exam-row) {padding:23px 25px}
+.bank-app .exam-owned-metrics {border-inline:1px solid var(--rule);padding-inline:20px}
+.bank-app :is(.exam-status,.group-role) {background:var(--canvas);color:var(--muted);border-radius:6px}
+.bank-app :is(.exam-status.published,.group-role.owner,.group-avatar) {background:var(--tint);color:var(--blue)}
+.bank-app .exam-btn {
+  min-height:40px;padding:9px 15px;border-radius:10px;
+  background:var(--paper);color:var(--blue);border-color:var(--rule);
+}
+.bank-app .exam-btn:hover:enabled {background:var(--tint);border-color:color-mix(in srgb,var(--blue) 35%,var(--rule));transform:none}
+.bank-app .exam-tabs {gap:6px;border:0;padding:4px;border-radius:12px;background:var(--rule);width:fit-content;max-width:100%;flex-wrap:wrap}
+.bank-app .exam-tab {border:0;border-radius:9px;min-height:38px;padding:9px 17px;color:var(--muted)}
+.bank-app .exam-tab[aria-selected=true] {background:var(--paper);color:var(--blue);box-shadow:0 1px 4px #24334b0d}
+.bank-app :is(.exam-field input,.exam-field textarea,.exam-field select) {
+  background:var(--canvas);border:1px solid var(--rule);border-radius:10px;color:var(--ink);font-family:inherit;line-height:1.7;
+}
+.bank-app :is(input,textarea,select):focus-visible {outline:3px solid color-mix(in srgb,var(--blue) 20%,transparent);outline-offset:2px;border-color:var(--blue)}
+.bank-app :is(.exam-field,.exam-number-nav) {color:var(--muted)}
+.bank-app .exam-editor-layout {gap:20px}
+.bank-app .exam-outline {box-shadow:none}
+.bank-app .exam-outline button {border-radius:9px}
+.bank-app .exam-outline button.selected {background:var(--tint);color:var(--blue);border-color:var(--rule)}
+.bank-app .practice-heading h1 {max-width:42ch}
+.bank-app #practice-answer {background:var(--canvas)!important;font-family:inherit!important;font-size:15px;line-height:1.85}
+.bank-app .feedback-action-buttons {gap:8px}
+.bank-app .feedback-action-buttons .ask-ai-btn {--tool-bg:var(--paper);--tool-ink:var(--blue);--tool-rule:var(--rule)}
+.bank-app .feedback-action-buttons #scenario-entry-btn {--tool-bg:var(--tint);--tool-ink:var(--blue);--tool-rule:var(--rule)}
+.bank-app .question-side-navigation .question-step::before {border-radius:16px;width:58px;height:58px}
+.bank-app .library-toolbar {border-color:var(--rule)}
+.bank-app .library-search {background:var(--paper)}
+.bank-app #template-view .pt-header {gap:12px}
+.bank-app #template-view .pt-card {box-shadow:none;border-color:var(--rule)}
+.bank-app #template-view .pt-cover {height:165px}
+.bank-app #template-view .pt-description {padding:18px 20px}
+.bank-app #template-view .pt-reference {box-shadow:none}
+.bank-app #template-view .pt-settings {gap:16px}
+.bank-app #template-view .pt-primary {background:var(--primary)}
+.bank-app #template-view .pt-note {line-height:1.85}
+.bank-app .group-member-row {border-color:var(--rule)}
+@media(hover:hover) {
+  .bank-app :is(.exam-set,.group-list-row,.group-exam-row):hover {border-color:color-mix(in srgb,var(--blue) 35%,var(--rule));box-shadow:0 6px 22px #24334b0a}
+}
+@media(max-width:1000px) {
+  .bank-app .exam-owned-metrics {border:0;padding:0}
+}
+@media(max-width:640px) {
+  .bank-app .bank-main {padding-top:20px}
+  .bank-app .bank-navigation {padding-top:0;gap:0}
+  .bank-app .bank-nav.active {box-shadow:none}
+  .bank-app :is(.exam-owned-head,.group-list-row,.group-exam-row) {padding:18px}
+  .bank-app :is(.bank-page-heading,.exam-heading,.pt-header) {margin-bottom:20px}
+  .bank-app #template-view .pt-cover {height:130px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .bank-app *, .bank-app *::before, .bank-app *::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}

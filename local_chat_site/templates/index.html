@@ -15,6 +15,8 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='workspace.css') }}?v=feedback-20261215" />
   <link rel="stylesheet" href="{{ url_for('static', filename='library.css') }}?v=library-20261215" />
   <link rel="stylesheet" href="{{ url_for('static', filename='paper-templates.css') }}?v=20261216-2" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='interface.css') }}?v=20261216" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='mistake-review.css') }}?v=20261216-1" />
 </head>
 <body class="{% if not auth.authenticated %}auth-open{% endif %}" data-account-role="{{ auth.role|default('teacher', true) if auth.authenticated else 'guest' }}">
   <section id="auth-screen" class="auth-screen {% if auth.authenticated %}hidden{% endif %}" aria-label="Account access">
@@ -198,6 +200,10 @@
           <svg class="bank-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="nav-icon-tint" d="m4 20 4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/><path d="m14.5 5 4 4M4.5 15l4 4"/></svg>
           <span data-bank-i18n="practice">练习</span>
         </button>
+        <button id="nav-review" class="bank-nav" type="button">
+          <svg class="bank-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="nav-icon-tint" d="M5 5a2 2 0 0 1 2-2h11a1 1 0 0 1 1 1v16H7a2 2 0 0 1-2-2Z"/><path d="M5 18a2 2 0 0 1 2-2h12M10 7l4 5m0-5-4 5M3 7h3m-3 5h3"/></svg>
+          <span>错题回顾</span>
+        </button>
         <button id="nav-templates" class="bank-nav" type="button">
           <svg class="bank-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="3" class="nav-icon-tint"/><path d="M3 9h18M10 9v12M13.5 13h4M13.5 16.5h2"/></svg>
           <span>模板</span>
@@ -271,6 +277,7 @@
         <section id="bank-practice-view" class="bank-practice-view" hidden>
           <div class="practice-toolbar">
             <button id="back-to-bank-btn" class="bank-back-btn" type="button" data-bank-i18n="back">← 返回题库</button>
+            <button id="practice-review-btn" class="bank-back-btn" type="button">本组错题</button>
             <span id="bank-save-status" role="status"></span>
             <button id="export-pdf-btn" class="export-pdf-btn" type="button" disabled>Generate PDF</button>
           </div>
@@ -311,6 +318,7 @@
 
           </details>
         </section>
+        <section id="review-view" hidden aria-labelledby="rv-heading"></section>
         <section id="template-view" hidden aria-labelledby="pt-heading"></section>
         <section id="exam-view" class="exam-view" hidden aria-label="考试">
           <div id="exam-content"></div>
@@ -651,12 +659,13 @@
 <script src="{{ url_for('static', filename='vendor/katex-0.19.0/katex.min.js') }}"></script>
 <script src="{{ url_for('static', filename='vendor/katex-0.19.0/auto-render.min.js') }}"></script>
 <script src="{{ url_for('static', filename='math-content.js') }}?v=feedback-20261215"></script>
-<script src="{{ url_for('static', filename='app.js') }}?v=templates-20261216"></script>
+<script src="{{ url_for('static', filename='app.js') }}?v=review-20261216"></script>
 <script src="{{ url_for('static', filename='auth-roles.js') }}?v=wizpractice-20261020"></script>
 <script src="{{ url_for('static', filename='auth-recovery.js') }}?v=roles-20261016-interactive"></script>
-<script src="{{ url_for('static', filename='question-bank.js') }}?v=templates-20261216"></script>
-<script src="{{ url_for('static', filename='exams.js') }}?v=templates-20261216-2"></script>
-<script src="{{ url_for('static', filename='groups.js') }}?v=templates-20261216"></script>
-<script src="{{ url_for('static', filename='paper-templates.js') }}?v=20261216-2"></script>
+<script src="{{ url_for('static', filename='question-bank.js') }}?v=review-20261216"></script>
+<script src="{{ url_for('static', filename='exams.js') }}?v=review-20261216"></script>
+<script src="{{ url_for('static', filename='groups.js') }}?v=review-20261216"></script>
+<script src="{{ url_for('static', filename='paper-templates.js') }}?v=review-20261216"></script>
+<script src="{{ url_for('static', filename='mistake-review.js') }}?v=20261216-1"></script>
 </body>
 </html>

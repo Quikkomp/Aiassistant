@@ -22,6 +22,14 @@ Startup adds `paper_json`, `practice_rounds` and `practice_answers` without repl
 
 Tests: `tests/test_practice_reliability.py` uses real Flask/SQLite with scripted models, and `tests/question_bank_browser.cjs` covers failed grading, numeric partial credit, server restoration, newer drafts and feedback retry. No paid model calls or real accounts are used. Structured detailed explanations, upload hardening, retrieval filtering, incremental indexing and index caching remain follow-up work.
 
+## Mistake review
+
+Open **错题回顾 / Review** in the sidebar, or **本组错题 / Review set** during personal practice. The charts group outstanding questions by topic, question set or cause. Each missed question contributes once. The history picker displays the last ten attempts. Edit AI suggestions and keep a personal note in the question details. Unknown causes stay unclassified until reviewed.
+
+After the first correction, three further successful reviews at intervals of 1, 3 and 7 days mark a question mastered. Early successes leave the schedule unchanged. A partial or incorrect answer restarts it. Review submissions use the original question and course selections, with independent scores. Published exams and similar-question exercises stay separate.
+
+Back up the question-bank SQLite database before deploying. Startup adds `practice_attempts`, `review_notes` and `review_claims`, and imports the latest available server grade per question once. Earlier overwritten answers cannot be recovered. Deleting a bank clears its review data. Run `tests/test_mistake_review.py` via unittest discovery and `node tests/review_browser.cjs` to exercise this flow with simulated grades.
+
 ## Learning groups
 
 Open **小组 / Groups** in the sidebar. Teacher accounts can create groups and become their owners; students can join groups and view only their own membership and exam results.

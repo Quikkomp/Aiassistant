@@ -5,7 +5,7 @@ import math
 import time
 import uuid
 
-from learning_contracts import validate_grade, grade_text
+from learning_contracts import validate_grade, grade_text, review_diagnosis
 
 
 class PracticeError(ValueError):
@@ -14,10 +14,54 @@ class PracticeError(ValueError):
         self.status = status
 
 
+def log_attempt(db, identifier, idx, answer, grade, diagnosis, at, source):
+    grade = validate_grade(grade)
+    info = review_diagnosis(diagnosis) if grade["verdict"] != "correct" else {}
+    db.execute("""INSERT INTO practice_attempts
+        (round_id,idx,answer,score,verdict,explanation,reference_answer,topic,cause,hint,at,source)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
+        (identifier, idx, answer, grade["score"], grade["verdict"], grade["explanation"],
+         grade["reference_answer"], info.get("topic", ""), info.get("cause", "unknown"),
+         info.get("hint", ""), at, source))
+
+
+def init_review(db):
+    # Called inside a write transaction, including when multiple workers start together.
+    if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='practice_attempts'").fetchone():
+        return
+    db.execute("""CREATE TABLE practice_attempts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, round_id TEXT NOT NULL, idx INTEGER NOT NULL,
+        answer TEXT NOT NULL, score REAL NOT NULL, verdict TEXT NOT NULL,
+        explanation TEXT NOT NULL, reference_answer TEXT NOT NULL, topic TEXT NOT NULL,
+        cause TEXT NOT NULL, hint TEXT NOT NULL, at REAL NOT NULL, source TEXT NOT NULL)""")
+    db.execute("CREATE INDEX attempts_by_question ON practice_attempts(round_id,idx,id)")
+    db.execute("""CREATE TABLE review_notes (
+        round_id TEXT NOT NULL, idx INTEGER NOT NULL, topic TEXT NOT NULL, cause TEXT NOT NULL,
+        note TEXT NOT NULL, PRIMARY KEY(round_id,idx))""")
+    db.execute("""CREATE TABLE review_claims (
+        round_id TEXT NOT NULL, idx INTEGER NOT NULL, token TEXT NOT NULL, at REAL NOT NULL,
+        PRIMARY KEY(round_id,idx))""")
+    db.execute("""CREATE TRIGGER delete_bank_reviews AFTER DELETE ON question_sets BEGIN
+        DELETE FROM practice_attempts WHERE round_id IN (SELECT id FROM practice_rounds WHERE bank_id=OLD.id);
+        DELETE FROM review_notes WHERE round_id IN (SELECT id FROM practice_rounds WHERE bank_id=OLD.id);
+        DELETE FROM review_claims WHERE round_id IN (SELECT id FROM practice_rounds WHERE bank_id=OLD.id);
+    END""")
+    # The old ledger can supply just the last successful grade, never earlier attempts.
+    for row in db.execute("""SELECT a.* FROM practice_answers a JOIN practice_rounds r ON r.id=a.round_id
+            JOIN question_sets b ON b.id=r.bank_id AND b.user_id=r.user_id
+            WHERE b.status='ready' AND a.status='graded' AND a.grade IS NOT NULL"""):
+        try:
+            log_attempt(db, row["round_id"], row["idx"], row["answer"], json.loads(row["grade"]),
+                        {}, row["updated_at"], "practice")
+        except (TypeError, ValueError):
+            continue
+
+
 class PracticeStore:
     def __init__(self, banks, clock=time.time):
         self.banks, self.clock = banks, clock
         with banks.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute('''CREATE TABLE IF NOT EXISTS practice_rounds (
                 id TEXT PRIMARY KEY, bank_id TEXT NOT NULL UNIQUE, user_id TEXT NOT NULL,
                 questions TEXT NOT NULL, settings TEXT NOT NULL, created_at REAL NOT NULL)''')
@@ -25,6 +69,7 @@ class PracticeStore:
                 round_id TEXT NOT NULL, idx INTEGER NOT NULL, answer TEXT NOT NULL,
                 status TEXT NOT NULL, claim TEXT NOT NULL, updated_at REAL NOT NULL,
                 grade TEXT, PRIMARY KEY(round_id,idx))''')
+            init_review(db)
 
     def ensure(self, bank_id, user):
         with self.banks.connect() as db:
@@ -91,14 +136,19 @@ class PracticeStore:
                        (identifier, idx, answer, token, self.clock()))
             return {"token": token, "question": questions[idx], "settings": json.loads(row["settings"]), "answer": answer}
 
-    def finish(self, identifier, user, idx, token, grade):
+    def finish(self, identifier, user, idx, token, grade, diagnosis=None):
         grade = validate_grade(grade)
         with self.banks.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             self.owned(db, identifier, user)
+            now = self.clock()
             updated = db.execute("UPDATE practice_answers SET status='graded',grade=?,updated_at=? WHERE round_id=? AND idx=? AND claim=? AND status='grading'",
-                                 (json.dumps(grade, ensure_ascii=False), self.clock(), identifier, idx, token))
+                                 (json.dumps(grade, ensure_ascii=False), now, identifier, idx, token))
             if updated.rowcount != 1:
                 raise PracticeError("作答已更新，请刷新后查看最新结果。", 409)
+            answer = db.execute("SELECT answer FROM practice_answers WHERE round_id=? AND idx=?",
+                                (identifier, idx)).fetchone()[0]
+            log_attempt(db, identifier, idx, answer, grade, diagnosis, now, "practice")
 
     def fail(self, identifier, idx, token):
         with self.banks.connect() as db:

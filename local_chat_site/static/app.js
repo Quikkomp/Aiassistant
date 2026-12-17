@@ -551,6 +551,7 @@ function setLanguage(lang) {
   window.examUI?.translate();
   window.groupUI?.translate();
   window.templateUI?.translate();
+  window.reviewUI?.translate();
 }
 
 // ===== Workspace theme controls =====
@@ -3044,6 +3045,7 @@ function showApp(username, role) {
 
 function showAuth() {
   window.templateUI?.reset();
+  window.reviewUI?.leave();
   const authScreen = document.getElementById("auth-screen");
   const page = document.querySelector(".page");
   const accountChip = document.getElementById("account-chip");

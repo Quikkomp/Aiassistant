@@ -96,7 +96,7 @@ const server = http.createServer(async (req, res) => {
     await page.goto(base);
     await page.locator('#create-bank-btn').waitFor();
     assert.equal(await page.locator('#bank-library-view').isVisible(), true);
-    assert.equal(await page.locator('.bank-navigation .bank-nav-icon').count(),5);
+    assert.equal(await page.locator('.bank-navigation .bank-nav-icon').count(),6);
     assert.ok(await page.locator('.bank-navigation .bank-nav-icon').evaluateAll(icons=>icons.every(icon=>icon.tagName.toLowerCase()==='svg'&&icon.getAttribute('aria-hidden')==='true'&&icon.getAttribute('focusable')==='false'&&getComputedStyle(icon).width==='22px'&&getComputedStyle(icon).height==='22px')));
     assert.equal(await page.locator('#nav-library .bank-nav-icon').evaluate(icon=>getComputedStyle(icon).color),'rgb(65, 109, 245)');
     assert.equal(await page.locator('.bank-navigation a[href="/profile"]').count(), 0);
@@ -110,7 +110,7 @@ const server = http.createServer(async (req, res) => {
     assert.equal(await page.locator('#create-bank-dialog').isVisible(), true);
     assert.equal(await page.locator('#creator-details').getAttribute('open'), null);
     assert.equal(await page.locator('.creator-composer > .creator-suggestions [data-prompt-example]').count(), 4);
-    assert.deepEqual(await page.locator('.bank-navigation button').evaluateAll(nodes=>nodes.map(n=>n.id)), ['nav-library','nav-practice','nav-templates','nav-exams','nav-groups']);
+    assert.deepEqual(await page.locator('.bank-navigation button').evaluateAll(nodes=>nodes.map(n=>n.id)), ['nav-library','nav-practice','nav-review','nav-templates','nav-exams','nav-groups']);
     assert.ok(await page.locator('.bank-sidebar-bottom > p').evaluate(e=>getComputedStyle(e).whiteSpace==='nowrap'&&e.scrollWidth<=e.clientWidth));
     assert.ok(await page.locator('#creator-details').evaluate(e=>e.compareDocumentPosition(document.querySelector('.creator-resources'))&Node.DOCUMENT_POSITION_FOLLOWING));
     assert.equal(await page.locator('#import-url-btn [data-bank-i18n]').innerText(),'上传 URL');
@@ -256,7 +256,7 @@ const server = http.createServer(async (req, res) => {
     assert.ok(ungradedSizes.every(([,width]) => width >= 80 && width <= 135));
     assert.deepEqual(await toolSizes(),ungradedSizes);
     assert.equal(actionStyles.length,3);
-    assert.equal(actionStyles[2].background, 'rgb(237, 243, 255)');
+    assert.equal(actionStyles[2].background, 'rgb(234, 240, 255)');
     await page.locator('.feedback-tools').screenshot({path:path.join(out,'compact-tools.png')});
     let releaseExplain;
     const holdExplain = new Promise(resolve => { releaseExplain=resolve; });
@@ -346,7 +346,7 @@ const server = http.createServer(async (req, res) => {
     await page.screenshot({ path: path.join(out, 'library-mobile.png'), fullPage: true });
     assert.equal(await page.locator('.bank-profile-link').isVisible(), true);
     assert.equal(await page.locator('.bank-sidebar-bottom [data-bank-i18n="storage"]').count(), 0);
-    assert.equal(await page.locator('.bank-page-heading [data-bank-i18n="librarySubtitle"]').evaluate(el => getComputedStyle(el).color), 'rgb(89, 101, 121)');
+    assert.equal(await page.locator('.bank-page-heading [data-bank-i18n="librarySubtitle"]').evaluate(el => getComputedStyle(el).color), 'rgb(97, 113, 135)');
     await page.locator('.bank-capacity-wrap').focus();
     await page.waitForFunction(() => getComputedStyle(document.querySelector('#bank-capacity-help')).visibility === 'visible');
     assert.equal(await page.locator('#bank-capacity-help').evaluate(el => getComputedStyle(el).visibility), 'visible');

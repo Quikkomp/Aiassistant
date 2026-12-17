@@ -72,6 +72,7 @@
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches) $('exam-content').animate([{opacity:.55,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0px)'}],{duration:180,easing:'ease-out'});
   }
   function enter() {
+    window.reviewUI?.leave();
     window.templateUI?.leave();
     epoch++;
     lastContentKey='';

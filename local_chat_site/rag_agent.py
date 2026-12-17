@@ -947,7 +947,7 @@ class RagAgent:
                          question: str,
                          student_answer: str,
                          question_type: str = "short_answer",
-                         selected_docs=None) -> dict:
+                         selected_docs=None, *, include_review=False) -> dict:
             """
             使用向量知识库 + 大模型对单道试题进行批改。
             要求：只要学生答案在语义上与标准答案接近，也视为正确或部分正确。
@@ -995,7 +995,7 @@ class RagAgent:
                 print("⚠️ [grade_answer] 检索上下文失败：", e)
 
             from learning_contracts import request_grade
-            return request_grade(self.client, question, student_answer, context)
+            return request_grade(self.client, question, student_answer, context, include_review=include_review)
 
     def generate_scenario_question(
             self,

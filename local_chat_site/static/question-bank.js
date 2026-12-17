@@ -188,6 +188,7 @@
     } catch (err) { if (epoch === resetEpoch) say(err.message, true, "bank-page-message"); }
   }
   function showLibrary() {
+    window.reviewUI?.leave();
     window.templateUI?.leave();
     openEpoch += 1;
     window.groupUI?.leave();
@@ -230,6 +231,7 @@
     }
     if (epoch !== openEpoch) return;
     say('', false, 'bank-page-message');
+    window.reviewUI?.leave();
     activeBank = null;
     practiceRoundId = practice?.round_id || null;
     activeQuestionType = bank.settings.question_type?.includes(",") ? "mixed" : (bank.settings.question_type || "fill_blank");

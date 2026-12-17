@@ -114,6 +114,7 @@
   function enter() {
     if (!window.roleUI.isTeacher() || task) return;
     window.bankUI.leave();window.examUI.leave();window.groupUI.leave();
+    window.reviewUI?.leave();
     $('bank-library-view').hidden=true; $('bank-practice-view').hidden=true;
     for(const b of document.querySelectorAll('.bank-navigation button')) {
       b.classList.toggle('active',b===nav);b.removeAttribute('aria-current');

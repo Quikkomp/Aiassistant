@@ -26,6 +26,7 @@
   }
   function btn(label,work,primary=false){const e=n('button',label,{type:'button',class:'exam-btn'+(primary?' primary':'')});e.addEventListener('click',()=>run(work,e));return e;}
   function enter(){
+    window.reviewUI?.leave();
     epoch++;lastKey='';window.bankUI?.scheduleSave(true);window.examUI?.leave();window.templateUI?.leave();
     $('bank-library-view').hidden=true;$('bank-practice-view').hidden=true;$('group-view').hidden=false;
     for(const id of ['nav-library','nav-practice','nav-exams','nav-groups']){$(id).classList.toggle('active',id==='nav-groups');$(id).removeAttribute('aria-current');}
